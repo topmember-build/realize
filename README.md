@@ -91,6 +91,12 @@ The API key never enters the APK. The app talks only to `server/`, which holds `
 
 ## Run it
 
+**0. Windows one-time setup (optional, no admin).** Installs JDK 17, the Android SDK, `adb`, the emulator, an AVD, and sets `ANDROID_HOME` / `JAVA_HOME`:
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts/install-android-sdk.ps1
+```
+
 **1. CoinGecko key.** Claim the hackathon Analyst key and put it in `server/.dev.vars` (copy `server/.dev.vars.example`). Then check which endpoints your plan can reach:
 
 ```bash
