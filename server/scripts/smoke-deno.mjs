@@ -1,54 +1,16 @@
 /**
- * Runs the bundled Deno artifact under Node with a tiny Deno shim.
+ * Proves the deploy artifact without Deno installed.
  *
- * This exists because Deno is not installed on the build machine, but the
- * deploy artifact must be proven before it reaches judges. It exercises the
- * real bundle: the KV adapter, the Hono routes, the CoinGecko calls and the
- * pricing model.
+ *   npm run smoke:deno
  *
- *   node scripts/build-deno.mjs
- *   node scripts/smoke-deno.mjs
+ * Builds the bundle, serves it through the same shim `npm run dev` uses, and
+ * makes real requests: health, a live token, watch create and list.
  */
-import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { loadBundle, readDevVars, toNodeListener } from './deno-shim.mjs'
 
-const vars = {}
-for (const line of readFileSync('.dev.vars', 'utf8').split(/\r?\n/)) {
-  const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/)
-  if (match) vars[match[1]] = match[2]
-}
-
-const memory = new Map()
-let handler
-
-globalThis.Deno = {
-  env: { get: (key) => vars[key] },
-  openKv: async () => ({
-    get: async ([key]) => ({ value: memory.get(key) }),
-    set: async ([key], value) => void memory.set(key, value),
-    delete: async ([key]) => void memory.delete(key),
-  }),
-  cron: () => {},
-  serve: (next) => {
-    handler = next
-  },
-}
-
-await import('../.deploy/main.mjs')
-if (!handler) throw new Error('bundle did not call Deno.serve')
-
-const server = createServer(async (req, res) => {
-  const chunks = []
-  for await (const chunk of req) chunks.push(chunk)
-  const request = new Request(`http://localhost${req.url}`, {
-    method: req.method,
-    headers: req.headers,
-    body: chunks.length ? Buffer.concat(chunks) : undefined,
-  })
-  const response = await handler(request)
-  res.writeHead(response.status, Object.fromEntries(response.headers))
-  res.end(Buffer.from(await response.arrayBuffer()))
-})
+const handler = await loadBundle({ vars: readDevVars() })
+const server = createServer(toNodeListener(handler))
 await new Promise((resolve) => server.listen(8787, resolve))
 
 const BONK = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'

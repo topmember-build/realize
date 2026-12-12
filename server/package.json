@@ -4,7 +4,8 @@
   "type": "module",
   "description": "CoinGecko proxy and exit watcher for Realize. Keeps the API key out of the APK.",
   "scripts": {
-    "dev": "wrangler dev --port 8787",
+    "dev": "npm run build:deno && node scripts/dev-node.mjs",
+    "dev:cf": "wrangler dev --port 8787",
     "deploy": "wrangler deploy",
     "probe": "node scripts/probe-cg.mjs",
     "check:live": "esbuild scripts/check-live.ts --bundle --platform=node --format=esm --target=node20 --outfile=.tmp/check-live.mjs --log-level=warning && node .tmp/check-live.mjs",

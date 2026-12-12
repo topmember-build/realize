@@ -15,7 +15,7 @@ npm run check:live                 # prices one real token end to end (no wrangl
 npm run dev                        # http://localhost:8787
 ```
 
-`wrangler dev` simulates KV locally, so no Cloudflare account is needed to build the demo.
+`npm run dev` runs the exact bundle Deno Deploy serves, under Node, with an in-memory KV. No Deno install, no Cloudflare account and no `wrangler` are needed. `npm run dev:cf` is the Cloudflare path if you have it working.
 
 ## Deploy
 
