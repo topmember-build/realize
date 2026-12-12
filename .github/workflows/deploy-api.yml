@@ -139,7 +139,7 @@ jobs:
       - name: Provision KV
         run: |
           set -uo pipefail
-          api="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:?}/kv/namespaces"
+          api="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:?}/storage/kv/namespaces"
           auth="Authorization: Bearer ${CLOUDFLARE_API_TOKEN:?}"
 
           find_id() {
