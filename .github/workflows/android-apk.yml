@@ -112,6 +112,25 @@ jobs:
           fi
           echo "bundle: $(stat -c%s bundle.js) bytes, no credentials"
 
+          # Package identity, ABIs and signature, checked where the artifact is
+          # produced: downloading 83 MB over a slow link to run the same checks
+          # is not a gate anyone will keep using.
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          build_tools=$(ls -d "$sdk"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          if [ -z "$build_tools" ]; then
+            echo "::error::no build-tools in $sdk"
+            exit 1
+          fi
+          "$build_tools/aapt2" dump badging "$apk" | grep -E '^package:|^native-code:' | tee /dev/stderr
+          badging=$("$build_tools/aapt2" dump badging "$apk")
+          echo "$badging" | grep -q "package: name='com.realize.mobile'" || {
+            echo "::error::unexpected package id"; exit 1; }
+          echo "$badging" | grep -q "native-code: .*arm64-v8a" || {
+            echo "::error::no arm64-v8a in the APK"; exit 1; }
+          "$build_tools/apksigner" verify --print-certs "$apk" > apk-signature.txt
+          head -3 apk-signature.txt
+          echo "package, ABI and signature verified"
+
       - uses: actions/upload-artifact@v4
         with:
           name: realize-apk
