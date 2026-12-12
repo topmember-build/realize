@@ -33,6 +33,8 @@ Operated from CI: `.github/workflows/deploy-api.yml` bundles `deno/main.ts` into
 
 Deno Deploy supplies the KV store (`Deno.openKv`) and the 5-minute cron (`Deno.cron`), so nothing else is needed.
 
+To check the artifact before deploying, without Deno installed: `npm run smoke:deno` runs the bundled module under a small Deno shim and makes real requests to `/health`, `/v1/token/:mint`, `/v1/watch` and `/v1/watches`.
+
 ### Cloudflare Workers (alternative)
 
 ```bash
