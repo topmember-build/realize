@@ -134,21 +134,39 @@ jobs:
       # wrangler.toml is filled in here.
       - name: Provision KV
         run: |
-          set -euo pipefail
-          find_id() {
-            npx wrangler kv namespace list --json 2>/dev/null | node -e '
-              let raw = ""
-              process.stdin.on("data", (d) => (raw += d)).on("end", () => {
-                const list = JSON.parse(raw || "[]")
-                const hit = list.find((n) => n.title === "realize-watch")
-                console.log(hit ? hit.id : "")
-              })'
+          # Not `-e`: every command is checked explicitly so a failure shows
+          # wrangler's own message instead of a bare exit code.
+          set -uo pipefail
+          log=$(mktemp)
+
+          list_namespaces() {
+            if ! npx wrangler kv namespace list --json > list.json 2> "$log"; then
+              echo "wrangler could not list KV namespaces:" >&2
+              sed -n '1,25p' "$log" >&2
+              return 1
+            fi
+            node -e '
+              const fs = require("fs")
+              let list = []
+              try { list = JSON.parse(fs.readFileSync("list.json", "utf8") || "[]") } catch {}
+              const hit = list.find((n) => n.title === "realize-watch")
+              console.log(hit ? hit.id : "")
+            '
           }
-          id=$(find_id)
+
+          if ! id=$(list_namespaces); then exit 1; fi
+          echo "existing namespace: ${id:-none}"
+
           if [ -z "$id" ]; then
-            npx wrangler kv namespace create realize-watch
-            id=$(find_id)
+            if ! npx wrangler kv namespace create realize-watch > "$log" 2>&1; then
+              echo "wrangler could not create the namespace:" >&2
+              sed -n '1,30p' "$log" >&2
+              exit 1
+            fi
+            sed -n '1,12p' "$log"
+            if ! id=$(list_namespaces); then exit 1; fi
           fi
+
           if [ -z "$id" ]; then
             echo "::error::could not resolve the KV namespace id"
             exit 1
