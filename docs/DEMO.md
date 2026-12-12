@@ -34,7 +34,7 @@ Tap "Ask Jupiter for a quote".
 > "That's our estimate. Here's a live venue pricing the same sell. If the two disagree, we show you the disagreement."
 
 **1:15–1:45 — connect and sign.**
-Connect with Seeker Connect / Fake Wallet. Go back to the token, tap **Arm exit plan**, approve in the wallet, show the explorer link.
+Connect with Seeker Connect / Fake Wallet. Go back to the token, tap **Arm exit plan**, approve in the wallet, show the returned signature.
 
 > "Arming signs the plan with your wallet - a memo, no funds move, nothing broadcast - and then the phone stops being the thing that watches the market."
 
