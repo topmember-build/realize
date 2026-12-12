@@ -8,7 +8,7 @@ Mapped one-to-one to the listing's requirements. Nothing here is optional.
 - [x] Native Android. Expo + React Native, no Bubblewrap, no webshell, no PWA.
 - [ ] Connect **and** sign work on a device the judge installs: Seeker Connect → Fake Wallet → arm a plan → signature returned (an explorer link appears when the wallet falls back to sign-and-send).
 - [x] `CG_KEY` is only in `server/.dev.vars` / Worker secrets. The header *name* appears in server code; the key must appear nowhere. Check the APK with `scripts/verify-apk.ps1` (it reads the key from `.dev.vars` and searches the bundle and dex), and check history with `git log --all -S"<first 8 characters of the key>"`, which must print nothing.
-- [ ] CoinGecko data attributed on the portfolio, the token screen and the About screen.
+- [x] CoinGecko data attributed on the portfolio, the token screen and the About screen.
 - [x] Deployed and pointed at mainnet: https://realize-proxy.topmemberdidit.workers.dev (`/health` → `{ok, coinGeckoKey, kv}`; `/v1/token/BONK` returns live pools).
 - [x] One track only. This is the Solana Mobile track, not Consumer Apps.
 
