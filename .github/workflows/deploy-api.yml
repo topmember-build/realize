@@ -50,27 +50,54 @@ jobs:
           npm ci
           npm run typecheck
 
-      # Account suspiciously absent from setup, so take it from the token: a
-      # valid token can list the accounts it belongs to. If it belongs to more
-      # than one, stop and say which, rather than deploying to the wrong one.
+      # The account id is not configured, so take it from the token: a valid
+      # token can list the accounts it belongs to. If it belongs to more than
+      # one, stop and say which, rather than deploying to the wrong one.
+      #
+      # The token is normalised first: a pasted secret can carry a stray quote or
+      # a trailing newline, and Cloudflare answers that with a bare HTTP 400 that
+      # says nothing about why.
       - name: Resolve the account
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CONFIGURED_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
+          token=$(printf '%s' "${CLOUDFLARE_API_TOKEN:-}" | tr -d '[:space:]')
+          token=${token%\"}
+          token=${token#\"}
+          token=${token%\'}
+          token=${token#\'}
+          if [ -z "$token" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is not set."
+            exit 1
+          fi
+          if printf '%s' "$token" | grep -Eq '^[A-Za-z0-9_-]{40}$'; then
+            echo "token: 40 characters, as expected"
+          else
+            echo "::warning::token is ${#token} characters and not 40; Cloudflare tokens are 40"
+          fi
+          echo "CLOUDFLARE_API_TOKEN=$token" >> "$GITHUB_ENV"
+
           if [ -n "${CONFIGURED_ACCOUNT_ID:-}" ]; then
             echo "using CLOUDFLARE_ACCOUNT_ID from repository secrets"
             echo "CLOUDFLARE_ACCOUNT_ID=$CONFIGURED_ACCOUNT_ID" >> "$GITHUB_ENV"
             exit 0
           fi
-          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN is not set."
+
+          # -f would throw the body away, and the body is the only explanation.
+          meta=$(curl -sS --max-time 30 -w '\n%{http_code}' \
+            -H "Authorization: Bearer $token" \
+            https://api.cloudflare.com/client/v4/accounts)
+          code=${meta##*$'\n'}
+          response=${meta%$'\n'*}
+          echo "GET /accounts -> HTTP $code"
+          if [ "$code" != "200" ]; then
+            printf '%s\n' "$response" | head -c 500
+            echo
+            echo "::error::the token could not list accounts (HTTP $code). Check it is active and not restricted to a single zone."
             exit 1
           fi
-          response=$(curl -fsS --max-time 30 \
-            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            https://api.cloudflare.com/client/v4/accounts)
           id=$(printf '%s' "$response" | node -e '
             let raw = ""
             process.stdin.on("data", (d) => (raw += d)).on("end", () => {
@@ -96,8 +123,6 @@ jobs:
       # cannot take the id from an environment variable, so the placeholder in
       # wrangler.toml is filled in here.
       - name: Provision KV
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set -euo pipefail
           find_id() {
@@ -123,7 +148,6 @@ jobs:
 
       - name: Push the CoinGecko key as a Worker secret
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CG_KEY: ${{ secrets.CG_KEY }}
         run: |
           set -euo pipefail
@@ -134,8 +158,6 @@ jobs:
           printf '%s' "$CG_KEY" | npx wrangler secret put CG_KEY
 
       - name: Deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set -euo pipefail
           npx wrangler deploy 2>&1 | tee deploy.log
