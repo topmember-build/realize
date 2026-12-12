@@ -1,0 +1,212 @@
+import React from 'react'
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Link, useRouter } from 'expo-router'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { SeekerConnectButton } from '@solana-mobile/seeker-connect-react-native'
+import { useSeekerWallet } from '@/components/seeker-wallet-provider'
+import { usePortfolio } from '@/features/realize/use-portfolio'
+import { usePushRegistration } from '@/features/realize/use-push'
+import { HeroCard } from '@/features/realize/hero-card'
+import { PositionRow } from '@/features/realize/position-row'
+import { Attribution } from '@/features/realize/attribution'
+import { SectionLabel } from '@/features/realize/button'
+import { C, R, S } from '@/features/realize/theme'
+import { shortAddress } from '@/lib/realize/format'
+
+export default function HomeScreen() {
+  const router = useRouter()
+  const { account, connect, disconnect } = useSeekerWallet()
+  const { portfolio, isLoading, isRefetching, refetch, source, error } = usePortfolio(account?.address)
+  usePushRegistration(account ? String(account.address) : undefined)
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={C.real} />}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.wordmark}>realize.</Text>
+            <Text style={styles.tagline}>what your bags are actually worth</Text>
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/about')} hitSlop={12}>
+            <Text style={styles.about}>?</Text>
+          </Pressable>
+        </View>
+
+        {!account ? (
+          <View style={styles.connectCard}>
+            <Text style={styles.connectTitle}>This is a demo wallet</Text>
+            <Text style={styles.connectBody}>
+              Connect yours and we will show the same two numbers for the tokens you actually hold.
+            </Text>
+            <SeekerConnectButton
+              enabled
+              onPress={() => connect().catch(console.warn)}
+              style={styles.connectButton}
+              testID="connect-with-seeker"
+            />
+            <Text style={styles.connectHint}>Demo wallet works without a wallet app. Live data needs the proxy.</Text>
+          </View>
+        ) : (
+          <View style={styles.walletRow}>
+            <View style={styles.walletPill}>
+              <View style={styles.dot} />
+              <Text style={styles.walletText}>{shortAddress(String(account.address), 5)}</Text>
+            </View>
+            <Pressable onPress={() => void disconnect()} accessibilityRole="button">
+              <Text style={styles.disconnect}>Disconnect</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {source === 'demo-fallback' && error ? (
+          <View style={styles.warnCard}>
+            <Text style={styles.warnTitle}>Live data unavailable</Text>
+            <Text style={styles.warnBody}>
+              {error}. Showing the demo wallet so you can still see the product. Start the proxy with `npm run dev` in
+              `server/`.
+            </Text>
+          </View>
+        ) : null}
+
+        {isLoading || !portfolio ? (
+          <View style={styles.loading}>
+            <ActivityIndicator color={C.real} />
+            <Text style={styles.loadingText}>Reading liquidity…</Text>
+          </View>
+        ) : (
+          <>
+            {portfolio.positions.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyTitle}>Nothing we can price in this wallet</Text>
+                <Text style={styles.emptyBody}>
+                  No SPL token balance above a cent. Connect a different wallet, or open this app without connecting to
+                  see the demo wallet.
+                </Text>
+              </View>
+            ) : (
+              <>
+                <HeroCard summary={portfolio.summary} source={portfolio.source} />
+
+                <SectionLabel right="largest gap first">WHERE THE MONEY GOES</SectionLabel>
+                <View style={styles.list}>
+                  {portfolio.positions.map((position) => (
+                    <PositionRow key={position.mint} position={position} />
+                  ))}
+                </View>
+              </>
+            )}
+
+            <Pressable style={styles.explainer} onPress={() => router.push('/about')} accessibilityRole="link">
+              <Text style={styles.explainerTitle}>How we get this number</Text>
+              <Text style={styles.explainerBody}>
+                We price a full exit against the pools CoinGecko indexes on Solana, after slippage and fees. Not a quote,
+                an honest estimate.
+              </Text>
+              <Text style={styles.explainerLink}>Read the method →</Text>
+            </Pressable>
+
+            <Attribution source={portfolio.source} asOf={portfolio.asOf} />
+
+            <View style={styles.footer}>
+              <Text style={styles.footerText}>
+                Estimates only, not financial advice. Prices move; liquidity moves faster.
+              </Text>
+              <Link href="/about" style={styles.footerLink}>
+                About Realize
+              </Link>
+            </View>
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  )
+}
+
+const styles = StyleSheet.create({
+  about: {
+    borderColor: C.border,
+    borderRadius: 18,
+    borderWidth: 1,
+    color: C.muted,
+    fontSize: 15,
+    fontWeight: '700',
+    height: 36,
+    lineHeight: 34,
+    textAlign: 'center',
+    width: 36,
+  },
+  connectBody: { color: C.muted, fontSize: 13, lineHeight: 19 },
+  connectButton: { height: 48, marginTop: S.xs },
+  connectCard: {
+    backgroundColor: C.surface,
+    borderColor: C.border,
+    borderRadius: R.lg,
+    borderWidth: 1,
+    gap: S.sm,
+    padding: S.lg,
+  },
+  connectHint: { color: C.faint, fontSize: 11 },
+  connectTitle: { color: C.text, fontSize: 16, fontWeight: '800' },
+  content: { gap: S.md, paddingBottom: S.xxl, paddingHorizontal: S.lg },
+  disconnect: { color: C.faint, fontSize: 12, textDecorationLine: 'underline' },
+  dot: { backgroundColor: C.real, borderRadius: 3, height: 6, width: 6 },
+  emptyBody: { color: C.muted, fontSize: 13, lineHeight: 19 },
+  emptyCard: {
+    backgroundColor: C.surface,
+    borderColor: C.border,
+    borderRadius: R.lg,
+    borderWidth: 1,
+    gap: S.sm,
+    padding: S.lg,
+  },
+  emptyTitle: { color: C.text, fontSize: 15, fontWeight: '800' },
+  explainer: {
+    backgroundColor: C.surfaceAlt,
+    borderColor: C.border,
+    borderRadius: R.lg,
+    borderWidth: 1,
+    gap: S.xs,
+    marginTop: S.lg,
+    padding: S.lg,
+  },
+  explainerBody: { color: C.muted, fontSize: 12, lineHeight: 18 },
+  explainerLink: { color: C.real, fontSize: 12, fontWeight: '700', marginTop: S.xs },
+  explainerTitle: { color: C.text, fontSize: 14, fontWeight: '700' },
+  footer: { gap: S.sm, paddingBottom: S.lg },
+  footerLink: { color: C.faint, fontSize: 11 },
+  footerText: { color: C.faint, fontSize: 11, lineHeight: 16 },
+  header: { alignItems: 'flex-start', flexDirection: 'row', justifyContent: 'space-between', paddingTop: S.sm },
+  list: { backgroundColor: C.surface, borderColor: C.border, borderRadius: R.lg, borderWidth: 1, paddingHorizontal: S.md },
+  loading: { alignItems: 'center', gap: S.md, paddingVertical: S.xxl * 2 },
+  loadingText: { color: C.muted, fontSize: 12 },
+  screen: { backgroundColor: C.bg, flex: 1 },
+  tagline: { color: C.faint, fontSize: 12, marginTop: 2 },
+  walletPill: {
+    alignItems: 'center',
+    backgroundColor: C.surface,
+    borderColor: C.border,
+    borderRadius: R.pill,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: S.sm,
+    paddingHorizontal: S.md,
+    paddingVertical: S.sm,
+  },
+  walletRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+  walletText: { color: C.muted, fontSize: 12, fontVariant: ['tabular-nums'] },
+  warnBody: { color: C.muted, fontSize: 12, lineHeight: 17 },
+  warnCard: {
+    backgroundColor: C.dangerDim,
+    borderColor: C.danger + '44',
+    borderRadius: R.md,
+    borderWidth: 1,
+    gap: 2,
+    padding: S.md,
+  },
+  warnTitle: { color: C.danger, fontSize: 12, fontWeight: '800' },
+  wordmark: { color: C.text, fontSize: 26, fontWeight: '800', letterSpacing: -0.8 },
+})

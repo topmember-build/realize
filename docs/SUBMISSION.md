@@ -1,0 +1,46 @@
+# Submission checklist
+
+Mapped one-to-one to the listing's requirements. Nothing here is optional.
+
+## Hard gates
+
+- [ ] Built from the official template: `npx solana-mobile@latest create realize --template gh:solana-mobile/templates/mobile/expo-kit-minimal` (recorded in the README).
+- [ ] Native Android. Expo + React Native, no Bubblewrap, no webshell, no PWA.
+- [ ] Connect **and** sign work on a device the judge installs: Seeker Connect → Fake Wallet → arm a plan → signature visible with an explorer link.
+- [ ] `CG_KEY` is only in `server/.dev.vars` / Worker secrets. Grep the APK and the repo:
+      `rg -n "CG-|x-cg-|api-key" --glob '!node_modules' --glob '!*.lock'`
+- [ ] CoinGecko data attributed on the portfolio, the token screen and the About screen.
+- [ ] Deployed and pointed at mainnet (or devnet, but mainnet is the stronger demo).
+- [ ] One track only. This is the Solana Mobile track, not Consumer Apps.
+
+## Deliverables
+
+- [ ] Public GitHub repo.
+- [ ] APK on a GitHub Release, linked from the README.
+- [ ] Demo video, ≤3 minutes, public link, shows the wallet flow. Script: `docs/DEMO.md`.
+- [ ] README with setup steps, `.env.example`, "How CoinGecko API is used", "How Solana Mobile is used", 2–4 screenshots or GIFs.
+- [ ] `docs/screenshots/` filled (portfolio, slider, signals, armed).
+
+## The demo build, verified on a clean device
+
+1. Fresh emulator with **Fake Wallet** installed and funded.
+2. Install the release APK.
+3. Open → demo wallet renders both numbers, no network needed.
+4. Connect → Fake Wallet approves.
+5. Open the worst token → drag the slider end to end.
+6. Ask Jupiter for a quote (or show the graceful failure).
+7. Arm the plan → approve → explorer link opens.
+8. Trigger a watcher push and tap it → deep link lands on the token.
+9. Airplane mode → labelled demo fallback, no crash, no infinite spinner.
+
+## Things that disqualify, check twice
+
+- A key in the APK or the repo history. Rotate the key if it ever touched a commit.
+- A README claim that is not in the running build ("uses MWA", "uses CoinGecko").
+- A template with a new skin only — this app computes a number the template does not.
+- A video with no wallet flow.
+- The same project entered in two tracks.
+
+## The two sentences that should be in the video and the README
+
+> Realize prices a **full exit**, not a last trade. For the long tail, the number a wallet shows is not the money you can leave with.

@@ -1,0 +1,145 @@
+# Realize
+
+**Your wallet shows you a price. It cannot show you what you'd actually get.**
+
+Realize is a native Android app for Seeker that prices a **full exit** — not a mid price. It takes the tokens in your wallet, the CoinGecko price, and every Solana pool CoinGecko indexes, then reports what your balance would return after slippage and fees. For deep markets the two numbers match. For the long tail they rarely do, and that gap is the product.
+
+> Demo wallet on first launch: **$18,535.88 on paper, $6,065.16 in practice.** That is the eight-second version of the whole app.
+
+Track: **Long Tail — Seeker Mobile Apps with CoinGecko Data** (Solana Mobile).
+
+---
+
+## The problem
+
+A wallet value is `balance × last price`. That is a fine number until you try to sell. On a thin pool, a position that says $8,200 returns $164, and the wallet never warns anyone. People borrow against that number, plan rent around it, and quit jobs over it.
+
+The top 100 assets have enough liquidity that paper and real are the same. The hackathon is called **Long Tail** for a reason: 51M+ onchain tokens, most with pools you could drain with a $300 sell. That is where the displayed number stops being money.
+
+Realize answers one question, in the one place the answer matters:
+
+> **If I sold today, what would actually land in my wallet?**
+
+## What it does
+
+- **Two numbers, one screen.** Paper value and realizable value, with the gap called out in plain language.
+- **The liquidity slider.** Drag from 10% to 100% of your position and watch the dollars evaporate. This is the argument, and it is a thumb gesture.
+- **Plain-language risk, not a chart.** No indexed exit, you are bigger than the pool, more than a day of volume, top ten wallets hold 88%, mint authority still live, freeze authority still live, pool is four hours old.
+- **Arm an exit plan.** Sign a memo through Seeker Connect / MWA, then the proxy watches the position in the background and pushes you when the real exit value crosses your target.
+- **Second opinion.** Ask a live Jupiter route what it would pay for the same sell, and see whether our pool-based estimate was optimistic.
+- **Demo wallet built in.** A judge with an empty wallet still sees the product in five seconds.
+
+## Why it only makes sense on a phone
+
+- The core loop is a **push notification**: you cannot watch a chart for the hour when an exit becomes possible. Alert → tap → fingerprint → signed plan.
+- The wallet is on the phone, and signing goes through **Seeker Connect / Mobile Wallet Adapter**.
+- The hero interaction is a **dragged slider**, not a hover tooltip.
+
+## How the number is made
+
+For each position:
+
+```
+paperUsd = balance × coingecko onchain price
+realUsd  = Σ sell into indexed pools, deepest first
+           out = quoteReserve × (sell × (1 − fee)) / (baseReserve + sell × (1 − fee))
+```
+
+- Pools come from CoinGecko's onchain pools endpoint, capped at the six deepest.
+- CoinGecko reports `reserve_in_usd` rather than raw reserves, so we assume the standard 50/50 value split of a constant-product pool: `quoteReserveUsd = reserve_in_usd / 2`, `baseReserve = quoteReserveUsd / base_token_price_usd`.
+- A sale is capped at 99.9% of a pool's base reserve. Anything the pools cannot absorb is reported as unsold, never as money.
+- Proceeds are capped at paper value so a broken pool cannot invent dollars.
+- `safeExitPct` is the largest sell that keeps impact under 2%.
+
+Everything lives in [`lib/realize/model.ts`](lib/realize/model.ts) as pure functions, shared by the app, the proxy and the tests.
+
+**This is an estimate, not a quote.** The README, the UI and the About screen all say so.
+
+## How the CoinGecko API is used
+
+The data is the product: without pools there is no exit price.
+
+| Endpoint | What it decides |
+|---|---|
+| `GET /onchain/networks/solana/tokens/multi/{addresses}` | The price for tokens that will never appear in the 21k coin list. Batched, 30 at a time. |
+| `GET /onchain/networks/solana/tokens/{address}/pools` | **The whole product.** Pool depth, volume, buy/sell counts, pool age → the slippage curve. |
+| `GET /onchain/networks/solana/tokens/{address}/info` | Top-10 holder concentration, when your plan returns it. |
+| `GET /simple/networks/solana/token_price/{addresses}` | Fallback price source when the multi endpoint is unavailable. |
+| `GET /onchain/networks/solana/tokens/{address}/trades` | Wired in the probe script for sell-pressure analysis; not required by the model. |
+
+CoinGecko data is attributed on every screen that shows a number: "Market data by CoinGecko", linked to `coingecko.com/en/api`.
+
+## How Solana Mobile is used
+
+- Scaffolded with `npx solana-mobile@latest create realize --template gh:solana-mobile/templates/mobile/expo-kit-minimal`.
+- `@solana-mobile/seeker-connect-react-native` for connect and `signAndSendTransactions` (Mobile Wallet Adapter compatible). Arming a plan builds and signs a memo transaction from the connected wallet — the signature is shown with an explorer link.
+- Balances read over JSON-RPC from both the SPL Token and Token-2022 programs, so long-tail tokens show up.
+- Mint and freeze authority plus decimals come from `getMultipleAccounts` with `jsonParsed`.
+- Alerts are re-priced server-side and delivered as Expo push, deep-linking to `realize://token/<mint>`.
+
+## Repository
+
+```
+app/              routes: portfolio, token detail, about
+features/realize/ hero, slider, signals, alert flow
+lib/realize/      the model, formats, demo wallet, API client   ← shared with the server
+server/           Cloudflare Worker: CoinGecko proxy, exit watcher, push
+docs/             demo script, architecture, screenshot slots
+```
+
+The API key never enters the APK. The app talks only to `server/`, which holds `CG_KEY`, caches CoinGecko responses in KV, and re-prices armed plans on a cron.
+
+## Run it
+
+**1. CoinGecko key.** Claim the hackathon Analyst key and put it in `server/.dev.vars` (copy `server/.dev.vars.example`). Then check which endpoints your plan can reach:
+
+```bash
+cd server
+npm install
+npm run probe
+```
+
+**2. Proxy.**
+
+```bash
+cd server
+npm run dev          # http://localhost:8787
+```
+
+**3. App.**
+From the repository root:
+
+```bash
+npm install
+cp .env.example .env      # EXPO_PUBLIC_REALIZE_API=http://10.0.2.2:8787
+npm run android           # or: npx expo run:android
+```
+
+**4. Build the APK.**
+
+```bash
+npm run android:build        # expo prebuild
+cd android && ./gradlew assembleRelease
+```
+
+Host the APK on a GitHub release and link it here. Add a `google-services.json` from Firebase if you want production Expo push on Android; without it the app still works and shows alerts as saved locally.
+
+## Demo video
+
+`docs/DEMO.md` has the shot list and the 3-minute script. Replace this line with the video link before submitting.
+
+## Screenshots
+
+Drop four captures into `docs/screenshots/` (`portfolio.png`, `slider.png`, `signals.png`, `armed.png`) and link them here.
+
+## Honest limitations
+
+- The 50/50 pool assumption is an estimate; real pools are rarely exactly balanced. The Jupiter second opinion exists to expose it.
+- We analyse the top 14 positions by paper value per wallet. A dust-heavy wallet is not fully priced.
+- Holder concentration depends on the CoinGecko info endpoint; we show nothing rather than a guess.
+- `safeExitPct` models one full sale, not a routed, time-sliced exit.
+- Alerts fire on the proxy's 5-minute cron, not tick-by-tick.
+
+## Credits
+
+Market data by [CoinGecko](https://www.coingecko.com/en/api). Built for the Long Tail hackathon, Solana Mobile track. Not financial advice.

@@ -1,0 +1,150 @@
+import { Hono } from 'hono'
+import { cors } from 'hono/cors'
+import type { AlertRule } from '../../lib/realize/types'
+import { usd } from '../../lib/realize/format'
+import { sellProceeds } from '../../lib/realize/model'
+import { buildPortfolio, buildToken } from './portfolio'
+import { sendPush } from './push'
+import { addPushToken, addWatch, getCached, listPushTokens, listWatches, saveWatches } from './store'
+import type { Env } from './env'
+
+const app = new Hono<{ Bindings: Env }>()
+
+app.use('*', cors({ origin: '*', allowMethods: ['GET', 'POST', 'OPTIONS'] }))
+
+const isAddress = (value: unknown): value is string =>
+  typeof value === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value)
+
+app.get('/health', (c) =>
+  c.json({
+    ok: true,
+    coinGeckoKey: Boolean(c.env.CG_KEY),
+    kv: Boolean(c.env.WATCH),
+    time: new Date().toISOString(),
+  }),
+)
+
+app.get('/v1/portfolio', async (c) => {
+  const wallet = c.req.query('wallet')
+  if (!isAddress(wallet)) return c.json({ error: 'wallet must be a base58 Solana address' }, 400)
+  try {
+    const cacheKey = `pf:${wallet}`
+    const cached = await getCached<Awaited<ReturnType<typeof buildPortfolio>>>(c.env, cacheKey)
+    if (cached) return c.json(cached)
+    const payload = await buildPortfolio(c.env, wallet)
+    await c.env.WATCH?.put(cacheKey, JSON.stringify(payload), { expirationTtl: 45 })
+    return c.json(payload)
+  } catch (error) {
+    console.error('portfolio failed', error)
+    return c.json({ error: error instanceof Error ? error.message : 'portfolio failed' }, 502)
+  }
+})
+
+app.get('/v1/token/:mint', async (c) => {
+  const mint = c.req.param('mint')
+  if (!isAddress(mint)) return c.json({ error: 'mint must be a base58 Solana address' }, 400)
+  try {
+    return c.json(await buildToken(c.env, mint))
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : 'token failed' }, 502)
+  }
+})
+
+app.post('/v1/watch', async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as Partial<AlertRule> & { wallet?: string; mint?: string }
+  if (!isAddress(body.wallet) || !isAddress(body.mint)) {
+    return c.json({ error: 'wallet and mint are required' }, 400)
+  }
+
+  const rule: AlertRule = {
+    id: crypto.randomUUID(),
+    wallet: body.wallet,
+    mint: body.mint,
+    symbol: String(body.symbol ?? body.mint.slice(0, 4)).toUpperCase(),
+    targetGapPct: typeof body.targetGapPct === 'number' ? body.targetGapPct : -0.25,
+    targetRealUsd: typeof body.targetRealUsd === 'number' ? body.targetRealUsd : undefined,
+    amount: typeof body.amount === 'number' ? body.amount : undefined,
+    createdAt: new Date().toISOString(),
+    armedSignature: body.armedSignature,
+  }
+
+  await addWatch(c.env, rule)
+  return c.json(rule)
+})
+
+app.get('/v1/watches', async (c) => {
+  const wallet = c.req.query('wallet')
+  if (!isAddress(wallet)) return c.json({ error: 'wallet is required' }, 400)
+  const rules = await listWatches(c.env)
+  return c.json(rules.filter((rule) => rule.wallet === wallet))
+})
+
+app.post('/v1/push/register', async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { wallet?: string; token?: string }
+  if (!isAddress(body.wallet) || typeof body.token !== 'string') {
+    return c.json({ error: 'wallet and token are required' }, 400)
+  }
+  if (c.env.PUSH_SECRET && c.req.header('x-realize-secret') !== c.env.PUSH_SECRET) {
+    return c.json({ error: 'forbidden' }, 403)
+  }
+  await addPushToken(c.env, body.wallet, body.token)
+  return c.json({ ok: true })
+})
+
+/**
+ * Cron: re-price every armed plan and push when it triggers.
+ * One push per rule per 6 hours, so a noisy pool cannot spam a phone.
+ */
+async function runWatcher(env: Env): Promise<void> {
+  const rules = await listWatches(env)
+  if (!rules.length) return
+
+  const now = Date.now()
+  const due = rules.filter((rule) => {
+    if (!rule.targetRealUsd || !rule.amount) return false
+    if (rule.lastFiredAt && now - Date.parse(rule.lastFiredAt) < 6 * 60 * 60 * 1000) return false
+    return true
+  })
+  if (!due.length) return
+
+  const byMint = new Map<string, AlertRule[]>()
+  for (const rule of due) {
+    const list = byMint.get(rule.mint) ?? []
+    list.push(rule)
+    byMint.set(rule.mint, list)
+  }
+
+  let mutated = false
+  for (const [mint, mintRules] of byMint) {
+    try {
+      const token = await buildToken(env, mint)
+      for (const rule of mintRules) {
+        const realizable = Math.min(
+          sellProceeds(rule.amount ?? 0, token.pools),
+          (rule.amount ?? 0) * token.priceUsd,
+        )
+        if (realizable < (rule.targetRealUsd ?? Infinity)) continue
+
+        const tokens = await listPushTokens(env, rule.wallet)
+        await sendPush(env, tokens, {
+          title: `${rule.symbol} exit opened`,
+          body: `You can now exit for ${usd(realizable)} — your plan triggered at ${usd(rule.targetRealUsd ?? 0)}.`,
+          data: { mint: rule.mint, url: `realize://token/${rule.mint}` },
+        })
+        rule.lastFiredAt = new Date().toISOString()
+        mutated = true
+      }
+    } catch (error) {
+      console.warn(`watcher failed for ${mint}`, error)
+    }
+  }
+
+  if (mutated) await saveWatches(env, rules)
+}
+
+export default {
+  fetch: app.fetch,
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(runWatcher(env))
+  },
+}

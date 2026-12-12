@@ -1,0 +1,27 @@
+name = "realize-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[observability]
+enabled = true
+
+# Local dev still works without KV; deploy needs the id from:
+#   npx wrangler kv namespace create WATCH
+[[kv_namespaces]]
+binding = "WATCH"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# Every 5 minutes: re-price armed exit plans and push when they trigger.
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+# Analyst plan keys are served from pro-api. Demo keys use api.coingecko.com.
+CG_BASE = "https://pro-api.coingecko.com/api/v3"
+CG_KEY_HEADER = "x-cg-pro-api-key"
+SOLANA_RPC_URL = "https://api.mainnet-beta.solana.com"
+
+# Secrets (set with `npx wrangler secret put CG_KEY`):
+#   CG_KEY        CoinGecko API key. Never ships in the app.
+#   PUSH_SECRET   Optional shared secret for /v1/push/register.
+#   EXPO_PUSH_URL Defaults to https://exp.host/--/api/v2/push/send

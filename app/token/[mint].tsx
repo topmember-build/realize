@@ -1,0 +1,306 @@
+import React, { useMemo, useState } from 'react'
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { useQuery } from '@tanstack/react-query'
+import * as Haptics from 'expo-haptics'
+import { getAddMemoInstruction } from '@solana-program/memo'
+import { useSeekerWallet } from '@/components/seeker-wallet-provider'
+import { useNetwork } from '@/features/network/use-network'
+import { usePortfolio } from '@/features/realize/use-portfolio'
+import { LiquiditySlider } from '@/features/realize/liquidity-slider'
+import { SignalRow } from '@/features/realize/signal-row'
+import { Attribution } from '@/features/realize/attribution'
+import { GhostButton, PrimaryButton, SectionLabel } from '@/features/realize/button'
+import { C, R, S, tabular } from '@/features/realize/theme'
+import { pct, shortAddress, usd } from '@/lib/realize/format'
+import { armAlert } from '@/lib/realize/api'
+import { fetchSellQuote } from '@/lib/realize/jupiter'
+import { exitScoreLabel } from '@/lib/realize/model'
+
+export default function TokenScreen() {
+  const router = useRouter()
+  const { mint } = useLocalSearchParams<{ mint: string }>()
+  const { account, sendTransactions } = useSeekerWallet()
+  const { getExplorerUrl } = useNetwork()
+  const { portfolio } = usePortfolio(account?.address)
+  const [armed, setArmed] = useState<{ signature?: string; synced: boolean } | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const position = useMemo(() => portfolio?.positions.find((p) => p.mint === mint), [portfolio, mint])
+  const wallet = account ? String(account.address) : portfolio?.wallet
+  const targetRealUsd = position ? Math.max(50, Math.round(position.realUsd * 2)) : 0
+
+  const venue = useQuery({
+    queryKey: ['venue', mint, position?.amount],
+    enabled: false,
+    queryFn: () =>
+      fetchSellQuote({
+        mint: String(mint),
+        amount: position?.amount ?? 0,
+        decimals: position?.decimals ?? 6,
+      }),
+  })
+
+  if (!position) {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+        <View style={styles.content}>
+          <TopBar onBack={() => router.back()} title="Exit detail" />
+          <Text style={styles.empty}>This token is not in the current wallet.</Text>
+          <GhostButton title="Back to portfolio" onPress={() => router.back()} />
+        </View>
+      </SafeAreaView>
+    )
+  }
+
+  const score = exitScoreLabel(position.exitScore)
+  const tone = score.tone === 'real' ? C.real : score.tone === 'warn' ? C.warn : C.danger
+
+  async function arm() {
+    if (!wallet) return
+    setBusy(true)
+    try {
+      let signature: string | undefined
+      if (account) {
+        const memo = `realize:exit:v1:${position!.mint}:${position!.symbol}:target=${targetRealUsd}USD:at=${Date.now()}`
+        signature = await sendTransactions([getAddMemoInstruction({ memo })])
+      }
+      const result = await armAlert({
+        wallet,
+        mint: position!.mint,
+        symbol: position!.symbol,
+        targetGapPct: -0.25,
+        targetRealUsd,
+        amount: position!.amount,
+        ...(signature ? { signature } : {}),
+      })
+      setArmed({ signature, synced: result.synced })
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
+    } catch (error) {
+      Alert.alert('Could not arm the alert', error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <TopBar onBack={() => router.back()} title="Exit detail" />
+
+        <View style={styles.tokenHead}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{position.symbol.slice(0, 2)}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.symbol}>{position.symbol}</Text>
+            <Text style={styles.name}>
+              {position.name} · {shortAddress(position.mint, 6)}
+            </Text>
+          </View>
+          <View style={[styles.scorePill, { borderColor: tone + '66' }]}>
+            <Text style={[styles.scoreText, { color: tone }]}>{position.exitScore}</Text>
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.label}>THE WALLET SAYS</Text>
+          <Text style={styles.paper}>{usd(position.paperUsd)}</Text>
+          <Text style={[styles.label, { marginTop: S.md }]}>REALIZABLE TODAY</Text>
+          <Text style={styles.real}>{usd(position.realUsd)}</Text>
+          <Text style={styles.gap}>
+            {pct(position.gapPct, 1)} <Text style={styles.gapMuted}>vs the number you were shown</Text>
+          </Text>
+          <View style={styles.ratioTrack}>
+            <View
+              style={[
+                styles.ratioFill,
+                {
+                  width: `${Math.max(2, Math.min(100, (position.realUsd / Math.max(position.paperUsd, 0.01)) * 100))}%`,
+                },
+              ]}
+            />
+          </View>
+          <Text style={[styles.scoreLine, { color: tone }]}>{score.label}</Text>
+        </View>
+
+        <LiquiditySlider position={position} />
+
+        <SectionLabel right="in plain language">WHY THIS NUMBER</SectionLabel>
+        <View style={styles.card}>
+          {position.signals.length ? (
+            position.signals.map((signal) => <SignalRow key={signal.id} signal={signal} />)
+          ) : (
+            <Text style={styles.good}>Deep pools, clean authorities, spread out holders. This one looks sellable.</Text>
+          )}
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Second opinion</Text>
+          <Text style={styles.cardBody}>
+            Our number comes from pool reserves. Ask a live venue what it would actually pay for the same sell.
+          </Text>
+          {venue.data ? (
+            <View style={styles.venueBox}>
+              <Text style={styles.venueBig}>{usd(venue.data.outAmountUsd)}</Text>
+              <Text style={styles.venueMeta}>
+                Jupiter · {pct(venue.data.priceImpactPct, 1)} impact
+                {venue.data.route.length ? ` · ${venue.data.route.slice(0, 2).join(' → ')}` : ''}
+              </Text>
+              <Text style={styles.venueDiff}>
+                {venue.data.outAmountUsd >= position.realUsd ? 'Venue beats our estimate' : 'We were more optimistic than the venue'}
+                {' '}
+                ({usd(Math.abs(venue.data.outAmountUsd - position.realUsd))} apart)
+              </Text>
+            </View>
+          ) : null}
+          <View style={{ marginTop: S.md }}>
+            <PrimaryButton
+              tone="neutral"
+              title={venue.isFetching ? 'Asking Jupiter…' : venue.data ? 'Ask again' : 'Ask Jupiter for a quote'}
+              loading={venue.isFetching}
+              onPress={() => {
+                void venue.refetch()
+              }}
+            />
+            {venue.isError ? <Text style={styles.venueError}>No route or the venue is unreachable.</Text> : null}
+          </View>
+        </View>
+
+        <SectionLabel>THE PART THAT SAVES YOU</SectionLabel>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Ping me when the exit opens</Text>
+          <Text style={styles.cardBody}>
+            We keep watching this position in the background and notify you when it is actually worth at least{' '}
+            <Text style={styles.strong}>{usd(targetRealUsd)}</Text> for real.
+          </Text>
+          {armed ? (
+            <View style={styles.armedBox}>
+              <Text style={styles.armedTitle}>Exit plan armed.</Text>
+              <Text style={styles.armedBody}>
+                {armed.signature
+                  ? 'Signed with your wallet. '
+                  : 'Saved on this device only. '}
+                {armed.synced ? 'The watcher will push you when it triggers.' : 'Start the proxy to receive push alerts.'}
+              </Text>
+              {armed.signature ? (
+                <Pressable onPress={() => Linking.openURL(getExplorerUrl(`tx/${armed.signature}`))}>
+                  <Text style={styles.link}>View the signature →</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+          <View style={{ marginTop: S.md }}>
+            <PrimaryButton
+              title={account ? 'Arm exit plan' : 'Connect a wallet to arm'}
+              loading={busy}
+              disabled={!account}
+              onPress={() => {
+                if (!account) {
+                  Alert.alert('Connect a wallet', 'Arming an exit writes a memo from your wallet, so we need a signature.')
+                  return
+                }
+                void arm()
+              }}
+            />
+          </View>
+          <Text style={styles.fine}>
+            Arming signs a tiny memo transaction (no funds move) so the plan is timestamped on-chain.
+          </Text>
+        </View>
+
+        <Attribution source={portfolio?.source} asOf={portfolio?.asOf} />
+      </ScrollView>
+    </SafeAreaView>
+  )
+}
+
+function TopBar({ onBack, title }: { onBack: () => void; title: string }) {
+  return (
+    <View style={styles.topBar}>
+      <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
+        <Text style={styles.back}>‹</Text>
+      </Pressable>
+      <Text style={styles.topTitle}>{title}</Text>
+      <View style={{ width: 24 }} />
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  armedBody: { color: C.muted, fontSize: 12, lineHeight: 17 },
+  armedBox: {
+    backgroundColor: C.realDim,
+    borderColor: C.real + '44',
+    borderRadius: R.md,
+    borderWidth: 1,
+    gap: S.xs,
+    marginTop: S.md,
+    padding: S.md,
+  },
+  armedTitle: { color: C.real, fontSize: 13, fontWeight: '800' },
+  avatar: {
+    alignItems: 'center',
+    backgroundColor: C.surfaceAlt,
+    borderColor: C.border,
+    borderRadius: R.md,
+    borderWidth: 1,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
+  },
+  avatarText: { color: C.muted, fontSize: 13, fontWeight: '800' },
+  back: { color: C.text, fontSize: 28, fontWeight: '700', height: 28, lineHeight: 28 },
+  card: {
+    backgroundColor: C.surface,
+    borderColor: C.border,
+    borderRadius: R.lg,
+    borderWidth: 1,
+    padding: S.lg,
+  },
+  cardBody: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: S.xs },
+  cardTitle: { color: C.text, fontSize: 14, fontWeight: '800' },
+  content: { gap: S.md, paddingBottom: S.xxl, paddingHorizontal: S.lg },
+  empty: { color: C.muted, fontSize: 14, paddingVertical: S.xl },
+  fine: { color: C.faint, fontSize: 10, marginTop: S.sm, lineHeight: 15 },
+  gap: { color: C.danger, fontSize: 13, fontWeight: '700', marginTop: S.sm, ...tabular },
+  gapMuted: { color: C.faint, fontWeight: '400' },
+  good: { color: C.real, fontSize: 13, lineHeight: 19 },
+  label: { color: C.faint, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  link: { color: C.real, fontSize: 12, fontWeight: '700', marginTop: S.xs },
+  name: { color: C.faint, fontSize: 12, marginTop: 2 },
+  paper: { color: C.paper, fontSize: 24, fontWeight: '600', marginTop: 2, ...tabular },
+  ratioFill: { backgroundColor: C.real, borderRadius: R.pill, bottom: 0, left: 0, position: 'absolute', top: 0 },
+  ratioTrack: { backgroundColor: C.surfaceAlt, borderRadius: R.pill, height: 6, marginTop: S.lg },
+  real: { color: C.real, fontSize: 40, fontWeight: '800', letterSpacing: -1, ...tabular },
+  scoreLine: { fontSize: 12, fontWeight: '700', marginTop: S.md },
+  scorePill: {
+    alignItems: 'center',
+    borderRadius: R.pill,
+    borderWidth: 1,
+    justifyContent: 'center',
+    paddingHorizontal: S.md,
+    paddingVertical: 4,
+  },
+  scoreText: { fontSize: 13, fontWeight: '800', ...tabular },
+  screen: { backgroundColor: C.bg, flex: 1 },
+  strong: { color: C.text, fontWeight: '800' },
+  symbol: { color: C.text, fontSize: 19, fontWeight: '800' },
+  tokenHead: { alignItems: 'center', flexDirection: 'row', gap: S.md, paddingVertical: S.xs },
+  topBar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', paddingVertical: S.sm },
+  topTitle: { color: C.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.6 },
+  venueBig: { color: C.text, fontSize: 22, fontWeight: '800', ...tabular },
+  venueBox: {
+    backgroundColor: C.surfaceAlt,
+    borderColor: C.border,
+    borderRadius: R.md,
+    borderWidth: 1,
+    gap: 2,
+    marginTop: S.md,
+    padding: S.md,
+  },
+  venueDiff: { color: C.muted, fontSize: 11, lineHeight: 16, marginTop: 2 },
+  venueError: { color: C.danger, fontSize: 11, marginTop: S.sm },
+  venueMeta: { color: C.faint, fontSize: 11 },
+})

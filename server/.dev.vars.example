@@ -1,0 +1,10 @@
+# CoinGecko key from the hackathon Analyst plan. Never commit it.
+CG_KEY=
+# Analyst plans use pro-api + x-cg-pro-api-key. Demo keys use
+# https://api.coingecko.com/api/v3 + x-cg-demo-api-key.
+CG_BASE=https://pro-api.coingecko.com/api/v3
+CG_KEY_HEADER=x-cg-pro-api-key
+# Use a Helius / Triton endpoint for production; the public RPC is rate limited.
+SOLANA_RPC_URL=https://api.mainnet-beta.solana.com
+# Optional: only needed if you want to lock down alert registration.
+PUSH_SECRET=
