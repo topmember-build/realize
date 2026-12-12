@@ -132,39 +132,37 @@ jobs:
       # Create the KV namespace once, then put its id into the config. Wrangler
       # cannot take the id from an environment variable, so the placeholder in
       # wrangler.toml is filled in here.
+      #
+      # This talks to the REST API rather than `wrangler kv namespace list`:
+      # that subcommand's flags move between wrangler releases (`--json` is an
+      # unknown argument in 4.173), and the API is the stable contract.
       - name: Provision KV
         run: |
-          # Not `-e`: every command is checked explicitly so a failure shows
-          # wrangler's own message instead of a bare exit code.
           set -uo pipefail
-          log=$(mktemp)
+          api="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:?}/kv/namespaces"
+          auth="Authorization: Bearer ${CLOUDFLARE_API_TOKEN:?}"
 
-          list_namespaces() {
-            if ! npx wrangler kv namespace list --json > list.json 2> "$log"; then
-              echo "wrangler could not list KV namespaces:" >&2
-              sed -n '1,25p' "$log" >&2
-              return 1
-            fi
-            node -e '
-              const fs = require("fs")
-              let list = []
-              try { list = JSON.parse(fs.readFileSync("list.json", "utf8") || "[]") } catch {}
-              const hit = list.find((n) => n.title === "realize-watch")
-              console.log(hit ? hit.id : "")
-            '
+          find_id() {
+            curl -sS --max-time 30 -H "$auth" "$api?per_page=100" | node -e '
+              let raw = ""
+              process.stdin.on("data", (d) => (raw += d)).on("end", () => {
+                let body = {}
+                try { body = JSON.parse(raw || "{}") } catch { console.error(raw.slice(0, 300)); process.exit(1) }
+                if (!body.success) { console.error(JSON.stringify(body.errors || body)); process.exit(1) }
+                const hit = (body.result || []).find((n) => n.title === "realize-watch")
+                console.log(hit ? hit.id : "")
+              })'
           }
 
-          if ! id=$(list_namespaces); then exit 1; fi
+          if ! id=$(find_id); then exit 1; fi
           echo "existing namespace: ${id:-none}"
 
           if [ -z "$id" ]; then
-            if ! npx wrangler kv namespace create realize-watch > "$log" 2>&1; then
-              echo "wrangler could not create the namespace:" >&2
-              sed -n '1,30p' "$log" >&2
-              exit 1
-            fi
-            sed -n '1,12p' "$log"
-            if ! id=$(list_namespaces); then exit 1; fi
+            created=$(curl -sS --max-time 30 -X POST \
+              -H "$auth" -H "content-type: application/json" \
+              --data '{"title":"realize-watch"}' "$api")
+            printf '%s\n' "$created" | head -c 300; echo
+            if ! id=$(find_id); then exit 1; fi
           fi
 
           if [ -z "$id" ]; then
