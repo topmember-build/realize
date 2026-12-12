@@ -8,9 +8,9 @@ name: Deploy API
 #   2. My Profile -> API Tokens -> Create Token -> "Edit Cloudflare Workers"
 #      template (Workers Scripts:Edit + Workers KV Storage:Edit).
 #   3. Repository secrets:
-#        CLOUDFLARE_API_TOKEN   the token from step 2
-#        CLOUDFLARE_ACCOUNT_ID  Workers & Pages overview, right-hand column
-#        CG_KEY                 the CoinGecko Analyst key
+#        CLOUDFLARE_API_TOKEN   the token from step 2 (required)
+#        CG_KEY                 the CoinGecko Analyst key (required)
+#        CLOUDFLARE_ACCOUNT_ID  optional: resolved from the token when omitted
 #   4. Run this workflow. It creates the KV namespace if needed, deploys, and
 #      prints the https://realize-proxy.<subdomain>.workers.dev URL.
 #
@@ -46,12 +46,51 @@ jobs:
           cache-dependency-path: server/package-lock.json
 
       - name: Install and typecheck
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npm ci
           npm run typecheck
+
+      # Account suspiciously absent from setup, so take it from the token: a
+      # valid token can list the accounts it belongs to. If it belongs to more
+      # than one, stop and say which, rather than deploying to the wrong one.
+      - name: Resolve the account
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CONFIGURED_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -n "${CONFIGURED_ACCOUNT_ID:-}" ]; then
+            echo "using CLOUDFLARE_ACCOUNT_ID from repository secrets"
+            echo "CLOUDFLARE_ACCOUNT_ID=$CONFIGURED_ACCOUNT_ID" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is not set."
+            exit 1
+          fi
+          response=$(curl -fsS --max-time 30 \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            https://api.cloudflare.com/client/v4/accounts)
+          id=$(printf '%s' "$response" | node -e '
+            let raw = ""
+            process.stdin.on("data", (d) => (raw += d)).on("end", () => {
+              const body = JSON.parse(raw || "{}")
+              if (!body.success) {
+                console.error(JSON.stringify(body.errors || body))
+                process.exit(1)
+              }
+              const accounts = body.result || []
+              if (accounts.length !== 1) {
+                console.error("token sees " + accounts.length + " accounts: " +
+                  accounts.map((a) => a.name + " (" + a.id + ")").join(", "))
+                console.error(accounts.length ? "set CLOUDFLARE_ACCOUNT_ID" : "the token has no accounts")
+                process.exit(2)
+              }
+              console.error("account: " + accounts[0].name)
+              console.log(accounts[0].id)
+            })')
+          echo "CLOUDFLARE_ACCOUNT_ID=$id" >> "$GITHUB_ENV"
+          echo "resolved account id from the token"
 
       # Create the KV namespace once, then put its id into the config. Wrangler
       # cannot take the id from an environment variable, so the placeholder in
@@ -59,7 +98,6 @@ jobs:
       - name: Provision KV
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
           find_id() {
@@ -86,7 +124,6 @@ jobs:
       - name: Push the CoinGecko key as a Worker secret
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CG_KEY: ${{ secrets.CG_KEY }}
         run: |
           set -euo pipefail
@@ -99,7 +136,6 @@ jobs:
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
           npx wrangler deploy 2>&1 | tee deploy.log
