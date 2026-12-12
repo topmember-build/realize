@@ -12,10 +12,13 @@
 
 param(
   [Parameter(Mandatory = $true)][string]$Apk,
-  [string]$KeyFile = (Join-Path $PSScriptRoot '..\server\.dev.vars')
+  # Resolved in the body: $PSScriptRoot is not available in a parameter default
+  # under Windows PowerShell 5.1.
+  [string]$KeyFile
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $KeyFile) { $KeyFile = Join-Path $PSScriptRoot '..\server\.dev.vars' }
 if (-not (Test-Path $Apk)) { throw "APK not found: $Apk" }
 $Apk = (Resolve-Path $Apk).Path
 $sdk = $env:ANDROID_HOME
@@ -34,6 +37,15 @@ $stage = Join-Path $env:TEMP ('apk-verify-' + [guid]::NewGuid().ToString('N').Su
 New-Item -ItemType Directory -Force $stage | Out-Null
 & tar.exe -xf $Apk -C $stage
 if ($LASTEXITCODE -ne 0) { throw 'Could not unpack the APK.' }
+
+# apksigner is a jar launcher: it needs a JDK even though nothing here compiles.
+if (-not $env:JAVA_HOME -or -not (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) {
+  $jdk = Join-Path $env:LOCALAPPDATA 'jdk\current'
+  if (Test-Path (Join-Path $jdk 'bin\java.exe')) {
+    $env:JAVA_HOME = $jdk
+    $env:Path = "$jdk\bin;$env:Path"
+  }
+}
 
 $bundle = Join-Path $stage 'assets\index.android.bundle'
 
@@ -58,8 +70,13 @@ $signer = Get-ChildItem (Join-Path $sdk 'build-tools') -Directory -ErrorAction S
   Sort-Object Name -Descending | ForEach-Object { Join-Path $_.FullName 'apksigner.bat' } |
   Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($signer) {
-  & $signer verify --print-certs $Apk 2>&1 | Select-Object -First 4 | ForEach-Object { Info $_.ToString().Trim() }
-  if ($LASTEXITCODE -eq 0) { Ok 'signature verifies' } else { Bad 'signature did not verify'; $failed = $true }
+  # Capture before slicing: piping into Select-Object -First stops apksigner
+  # mid-write and turns a good signature into a non-zero exit.
+  $verify = (& $signer verify --print-certs $Apk 2>&1 | Out-String)
+  $code = $LASTEXITCODE
+  ($verify -split "`r?`n" | Where-Object { $_ -match 'Signer|scheme' } | Select-Object -First 4) |
+    ForEach-Object { Info $_.Trim() }
+  if ($code -eq 0) { Ok 'signature verifies' } else { Bad 'signature did not verify'; $failed = $true }
 } else {
   Bad 'apksigner not found'
   $failed = $true
