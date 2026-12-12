@@ -1,5 +1,5 @@
 import type { Pool, PortfolioPayload, RawBalance, TokenSnapshot } from '../../lib/realize/types'
-import { chunk, fetchPools, fetchTokenMeta, fetchTop10HolderPct } from './cg'
+import { chunk, fetchPools, fetchTokenMeta, fetchTokenRisk } from './cg'
 import type { Env } from './env'
 import { getCached, putCached } from './store'
 import { getMintFacts, getTokenBalances } from './solana'
@@ -14,6 +14,8 @@ interface TokenDetailCache {
   buys24h?: number
   sells24h?: number
   top10HolderPct?: number
+  isHoneypot?: boolean
+  devHoldingPct?: number
   poolAgeDays?: number
 }
 
@@ -23,13 +25,15 @@ async function tokenDetails(env: Env, mint: string): Promise<TokenDetailCache> {
   if (cached) return cached
 
   const { pools, meta } = await fetchPools(env, mint)
-  const top10 = await fetchTop10HolderPct(env, mint)
+  const risk = await fetchTokenRisk(env, mint)
   const detail: TokenDetailCache = {
     pools,
     volume24hUsd: meta.volume24hUsd ?? 0,
     buys24h: meta.buys24h,
     sells24h: meta.sells24h,
-    top10HolderPct: top10,
+    top10HolderPct: risk.top10HolderPct,
+    isHoneypot: risk.isHoneypot,
+    devHoldingPct: risk.devHoldingPct,
     poolAgeDays: meta.poolAgeDays,
   }
   await putCached(env, cacheKey, detail, TOKEN_TTL_SECONDS)
@@ -108,6 +112,8 @@ export async function buildPortfolio(env: Env, wallet: string): Promise<Portfoli
         top10HolderPct: detail.top10HolderPct,
         mintAuthorityActive: mintFacts?.mintAuthorityActive,
         freezeAuthorityActive: mintFacts?.freezeAuthorityActive,
+        isHoneypot: detail.isHoneypot,
+        devHoldingPct: detail.devHoldingPct,
         poolAgeDays: detail.poolAgeDays,
         network: 'solana',
       })
@@ -141,6 +147,8 @@ export async function buildToken(env: Env, mint: string): Promise<TokenSnapshot>
     top10HolderPct: detail.top10HolderPct,
     mintAuthorityActive: facts?.mintAuthorityActive,
     freezeAuthorityActive: facts?.freezeAuthorityActive,
+    isHoneypot: detail.isHoneypot,
+    devHoldingPct: detail.devHoldingPct,
     poolAgeDays: detail.poolAgeDays,
     network: 'solana',
   }

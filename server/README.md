@@ -11,6 +11,7 @@ Small Cloudflare Worker in front of CoinGecko. Two jobs:
 npm install
 cp .dev.vars.example .dev.vars     # add your CoinGecko key
 npm run probe                      # confirms which endpoints your plan reaches
+npm run check:live                 # prices one real token end to end (no wrangler needed)
 npm run dev                        # http://localhost:8787
 ```
 

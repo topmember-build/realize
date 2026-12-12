@@ -1,14 +1,27 @@
 /**
- * Endpoint probe. Run this first, with a real key, before building anything:
+ * Endpoint probe. Run this first, before building anything:
  *
  *   cd server
- *   $env:CG_KEY="CG-..."                 # PowerShell
  *   npm run probe
  *
+ * Reads `server/.dev.vars` automatically (the same file `wrangler dev` uses), so
+ * the key never has to be exported into your shell or written into the repo.
+ *
  * It prints status + a shape sample for every CoinGecko endpoint Realize uses,
- * so you can see exactly which ones your plan can reach. No key is ever written
- * to disk.
+ * so you can see exactly which ones your plan can reach.
  */
+import { existsSync, readFileSync } from 'node:fs'
+
+const envFile = new URL('../.dev.vars', import.meta.url)
+if (existsSync(envFile)) {
+  for (const line of readFileSync(envFile, 'utf8').split(/\r?\n/)) {
+    const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/)
+    if (match && !process.env[match[1]]) {
+      process.env[match[1]] = match[2].replace(/^["']|["']$/g, '')
+    }
+  }
+}
+
 const BASE = process.env.CG_BASE || 'https://pro-api.coingecko.com/api/v3'
 const HEADER = process.env.CG_KEY_HEADER || (BASE.includes('pro-api') ? 'x-cg-pro-api-key' : 'x-cg-demo-api-key')
 const KEY = process.env.CG_KEY

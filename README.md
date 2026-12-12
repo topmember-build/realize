@@ -50,6 +50,7 @@ realUsd  = Σ sell into indexed pools, deepest first
 - A sale is capped at 99.9% of a pool's base reserve. Anything the pools cannot absorb is reported as unsold, never as money.
 - Proceeds are capped at paper value so a broken pool cannot invent dollars.
 - `safeExitPct` is the largest sell that keeps impact under 2%.
+- CoinGecko's honeypot flag, mint/freeze authorities and deployer holding feed the risk list. A token flagged as a honeypot is priced at **$0**: a token you cannot sell has no exit, whatever the last trade says.
 
 Everything lives in [`lib/realize/model.ts`](lib/realize/model.ts) as pure functions, shared by the app, the proxy and the tests.
 
@@ -63,9 +64,11 @@ The data is the product: without pools there is no exit price.
 |---|---|
 | `GET /onchain/networks/solana/tokens/multi/{addresses}` | The price for tokens that will never appear in the 21k coin list. Batched, 30 at a time. |
 | `GET /onchain/networks/solana/tokens/{address}/pools` | **The whole product.** Pool depth, volume, buy/sell counts, pool age → the slippage curve. |
-| `GET /onchain/networks/solana/tokens/{address}/info` | Top-10 holder concentration, when your plan returns it. |
-| `GET /simple/networks/solana/token_price/{addresses}` | Fallback price source when the multi endpoint is unavailable. |
+| `GET /onchain/networks/solana/tokens/{address}/info` | Top-10 holder concentration, mint and freeze authority, honeypot flag and deployer holding. A honeypot is priced at $0, because a token you cannot sell has no exit. |
+| `GET /onchain/simple/networks/solana/token_price/{addresses}` | Fallback price source when the multi endpoint is unavailable. |
 | `GET /onchain/networks/solana/tokens/{address}/trades` | Wired in the probe script for sell-pressure analysis; not required by the model. |
+
+All five paths above were verified against a live Analyst key (200 + recorded shapes) on 12 Dec 2026; `npm run probe` re-checks them for any key in under a minute.
 
 CoinGecko data is attributed on every screen that shows a number: "Market data by CoinGecko", linked to `coingecko.com/en/api`.
 
@@ -91,10 +94,22 @@ The API key never enters the APK. The app talks only to `server/`, which holds `
 
 ## Run it
 
-**0. Windows one-time setup (optional, no admin).** Installs JDK 17, the Android SDK, `adb`, the emulator, an AVD, and sets `ANDROID_HOME` / `JAVA_HOME`:
+**0. Windows one-time setup (optional, no admin).** Installs JDK 17, the Android SDK, `adb`, `sdkmanager`, build-tools, and sets `ANDROID_HOME` / `JAVA_HOME`. Downloads resume if the connection drops.
 
 ```bash
 powershell -ExecutionPolicy Bypass -File scripts/install-android-sdk.ps1
+```
+
+Add the emulator, an API 35 system image and an AVD named `realize_api35` (larger download):
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts/install-android-sdk.ps1 -IncludeEmulator
+```
+
+With a device or emulator running, install the Solana Mobile Fake Wallet — the wallet judges use to test connect and sign:
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts/install-fakewallet.ps1
 ```
 
 **1. CoinGecko key.** Claim the hackathon Analyst key and put it in `server/.dev.vars` (copy `server/.dev.vars.example`). Then check which endpoints your plan can reach:
@@ -103,6 +118,7 @@ powershell -ExecutionPolicy Bypass -File scripts/install-android-sdk.ps1
 cd server
 npm install
 npm run probe
+npm run check:live   # prints one real token's paper vs real value, no browser needed
 ```
 
 **2. Proxy.**

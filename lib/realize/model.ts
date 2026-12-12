@@ -89,8 +89,11 @@ export function realizePosition(input: {
   const paperUsd = amount * priceUsd
   const pools = token.pools ?? []
   const hasPools = pools.some((p) => finite(p.baseReserve) > 0 && finite(p.quoteReserveUsd) > 0)
+  // CoinGecko flags a token as a honeypot when buys work and sells do not.
+  // That is not slippage; it is a closed door.
+  const blocked = token.isHoneypot === true
 
-  const realUsd = hasPools ? Math.min(sellProceeds(amount, pools), paperUsd) : 0
+  const realUsd = blocked ? 0 : hasPools ? Math.min(sellProceeds(amount, pools), paperUsd) : 0
   const gapPct = paperUsd > 0 ? (realUsd - paperUsd) / paperUsd : 0
   const impactPct = paperUsd > 0 ? clamp(1 - realUsd / paperUsd, 0, 1) : 1
 
@@ -98,8 +101,8 @@ export function realizePosition(input: {
   const poolSharePct = poolBase > 0 ? (amount / poolBase) * 100 : 100
   const volumeSharePct = token.volume24hUsd > 0 ? (paperUsd / token.volume24hUsd) * 100 : undefined
 
-  const safeExitPct = hasPools ? maxExitUnderImpact(amount, pools, priceUsd) : 0
-  const curve = hasPools ? exitCurve(amount, pools, priceUsd) : []
+  const safeExitPct = hasPools && !blocked ? maxExitUnderImpact(amount, pools, priceUsd) : 0
+  const curve = hasPools && !blocked ? exitCurve(amount, pools, priceUsd) : []
   const signals = riskSignals({ token, amount, paperUsd, realUsd, poolSharePct, volumeSharePct, hasPools })
 
   return {
@@ -120,7 +123,7 @@ export function realizePosition(input: {
     safeExitPct,
     curve,
     signals,
-    exitScore: exitScore(signals, gapPct),
+    exitScore: token.isHoneypot === true ? 0 : exitScore(signals, gapPct),
     hasPools,
   }
 }
@@ -180,7 +183,7 @@ export function riskSignals(input: {
       label: 'No indexed exit',
       detail: 'No Solana pool we can find can absorb this token. On paper it is worth something; in practice there is nothing to sell into.',
     })
-  } else {
+  } else if (token.isHoneypot !== true) {
     const ratio = paperUsd > 0 ? realUsd / paperUsd : 0
     if (ratio < 0.25) {
       signals.push({
@@ -261,6 +264,22 @@ export function riskSignals(input: {
       severity: 'high',
       label: 'Freeze authority is live',
       detail: 'The issuer can freeze your token accounts, which would block any exit.',
+    })
+  }
+  if (token.isHoneypot === true) {
+    signals.push({
+      id: 'honeypot',
+      severity: 'high',
+      label: 'Flagged as a honeypot',
+      detail: 'CoinGecko flags this token as one you can buy but not sell. The displayed price is not an exit.',
+    })
+  }
+  if (token.devHoldingPct !== undefined && token.devHoldingPct >= 20) {
+    signals.push({
+      id: 'dev-holding',
+      severity: 'medium',
+      label: 'Deployer still holds supply',
+      detail: `The deployer wallet holds about ${Math.round(token.devHoldingPct)}% of supply and can sell ahead of you.`,
     })
   }
   if (token.poolAgeDays !== undefined && token.poolAgeDays < 2) {

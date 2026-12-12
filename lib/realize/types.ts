@@ -37,6 +37,10 @@ export interface TokenSnapshot {
   top10HolderPct?: number
   mintAuthorityActive?: boolean
   freezeAuthorityActive?: boolean
+  /** CoinGecko/GeckoTerminal flag: sells are blocked on this token. */
+  isHoneypot?: boolean
+  /** Share of supply still held by the deployer, 0-100. */
+  devHoldingPct?: number
   /** Age of the deepest pool in days, when known. */
   poolAgeDays?: number
   /** Network id used by CoinGecko, e.g. "solana". */

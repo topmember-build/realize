@@ -106,7 +106,8 @@ export async function fetchTokenMeta(env: Env, mints: string[]): Promise<Map<str
     try {
       const json = await cgGet<{ data?: { attributes?: { token_prices?: Record<string, unknown> } } }>(
         env,
-        `/simple/networks/${SOLANA}/token_price/${missing.join(',')}`,
+        // Verified against a live Analyst key: the simple price lives under /onchain.
+        `/onchain/simple/networks/${SOLANA}/token_price/${missing.join(',')}`,
       )
       const prices = json.data?.attributes?.token_prices ?? {}
       for (const [mint, value] of Object.entries(prices)) {
@@ -132,6 +133,7 @@ export async function fetchTokenMeta(env: Env, mints: string[]): Promise<Map<str
 interface RawPool {
   id?: string
   attributes?: Record<string, unknown>
+  relationships?: { dex?: { data?: { id?: string } } }
 }
 
 /**
@@ -176,7 +178,8 @@ export async function fetchPools(env: Env, mint: string): Promise<{ pools: Pool[
     const quoteReserveUsd = reserveUsd / 2
     pools.push({
       address: String(attrs.address ?? raw.id?.split('_').pop() ?? ''),
-      dex: String(attrs.dex_id ?? attrs.dex ?? 'dex'),
+      // The pool object carries the DEX as a relationship, not an attribute.
+      dex: String(attrs.dex_id ?? raw.relationships?.dex?.data?.id ?? 'dex'),
       baseReserve: quoteReserveUsd / basePrice,
       quoteReserveUsd,
       feeBps: undefined,
@@ -195,28 +198,43 @@ export async function fetchPools(env: Env, mint: string): Promise<{ pools: Pool[
   }
 }
 
-/** Best-effort holder concentration. Returns undefined rather than a guess. */
-export async function fetchTop10HolderPct(env: Env, mint: string): Promise<number | undefined> {
+/** Best-effort risk fields. Anything missing stays undefined rather than guessed. */
+export interface TokenRisk {
+  top10HolderPct?: number
+  mintAuthorityActive?: boolean
+  freezeAuthorityActive?: boolean
+  isHoneypot?: boolean
+  devHoldingPct?: number
+}
+
+const isYes = (value: unknown): boolean => String(value).toLowerCase() === 'yes' || value === true
+
+export async function fetchTokenRisk(env: Env, mint: string): Promise<TokenRisk> {
   try {
     const json = await cgGet<{ data?: { attributes?: Record<string, unknown> } }>(
       env,
       `/onchain/networks/${SOLANA}/tokens/${mint}/info`,
     )
     const attrs = json.data?.attributes ?? {}
-    const holders = (attrs.holders ?? {}) as Record<string, unknown>
-    const dist = (holders.distribution_percentage ?? attrs.holders_distribution ?? {}) as Record<string, unknown>
-    const raw = optNum(dist.top_10 ?? dist['top10'] ?? dist.top_10_percent)
-    if (raw === undefined) return undefined
-    return raw <= 1 ? raw * 100 : raw
+    const holders = (attrs.holders ?? {}) as { distribution_percentage?: Record<string, unknown> }
+    const dist = holders.distribution_percentage ?? {}
+    const rawTop10 = optNum(dist.top_10)
+    return {
+      top10HolderPct: rawTop10 === undefined ? undefined : rawTop10 <= 1 ? rawTop10 * 100 : rawTop10,
+      mintAuthorityActive: isYes(attrs.mint_authority),
+      freezeAuthorityActive: isYes(attrs.freeze_authority),
+      isHoneypot: isYes(attrs.is_honeypot),
+      devHoldingPct: optNum(attrs.developer_holding_percentage),
+    }
   } catch {
-    return undefined
+    return {}
   }
 }
 
 export async function fetchTokenDetail(env: Env, mint: string): Promise<TokenSnapshot> {
   const meta = (await fetchTokenMeta(env, [mint])).get(mint)
   const { pools, meta: poolMeta } = await fetchPools(env, mint)
-  const top10 = await fetchTop10HolderPct(env, mint)
+  const risk = await fetchTokenRisk(env, mint)
 
   return {
     mint,
@@ -229,7 +247,11 @@ export async function fetchTokenDetail(env: Env, mint: string): Promise<TokenSna
     volume24hUsd: poolMeta.volume24hUsd ?? meta?.volume24hUsd ?? 0,
     buys24h: poolMeta.buys24h,
     sells24h: poolMeta.sells24h,
-    top10HolderPct: top10,
+    top10HolderPct: risk.top10HolderPct,
+    mintAuthorityActive: risk.mintAuthorityActive,
+    freezeAuthorityActive: risk.freezeAuthorityActive,
+    isHoneypot: risk.isHoneypot,
+    devHoldingPct: risk.devHoldingPct,
     poolAgeDays: poolMeta.poolAgeDays,
     network: SOLANA,
   }

@@ -7,6 +7,7 @@
     "dev": "wrangler dev --port 8787",
     "deploy": "wrangler deploy",
     "probe": "node scripts/probe-cg.mjs",
+    "check:live": "esbuild scripts/check-live.ts --bundle --platform=node --format=esm --target=node20 --outfile=.tmp/check-live.mjs --log-level=warning && node .tmp/check-live.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -14,6 +15,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20251201.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.2",
     "wrangler": "^4.40.0"
   }
