@@ -36,7 +36,7 @@ Tap "Ask Jupiter for a quote".
 **1:15–1:45 — connect and sign.**
 Connect with Seeker Connect / Fake Wallet. Go back to the token, tap **Arm exit plan**, approve in the wallet, show the explorer link.
 
-> "Arming writes the plan on-chain — a memo, no funds move — and then the phone stops being the thing that watches the market."
+> "Arming signs the plan with your wallet - a memo, no funds move, nothing broadcast - and then the phone stops being the thing that watches the market."
 
 **1:45–2:15 — the push.**
 Fire the watcher (in the demo: `npx wrangler dev` + a seeded rule, or show a real one already armed). Notification lands:
@@ -66,7 +66,7 @@ Back on the portfolio.
 | They will do this | It must not break |
 |---|---|
 | Install the APK with an empty wallet | Demo mode renders the full product |
-| Connect the Fake Wallet and sign | Memo transaction lands, signature link works |
+| Connect the Fake Wallet and sign | Wallet sheet appears, signature returned, plan armed |
 | Turn off Wi-Fi | Labelled fallback, no crash, no spinner forever |
 | Open the worst token | Slider is smooth at 1% steps |
 | Tap "About" | Method, limitations and attribution are there |

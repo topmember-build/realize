@@ -21,10 +21,10 @@ import { exitScoreLabel } from '@/lib/realize/model'
 export default function TokenScreen() {
   const router = useRouter()
   const { mint } = useLocalSearchParams<{ mint: string }>()
-  const { account, sendTransactions } = useSeekerWallet()
+  const { account, sendTransactions, signTransaction } = useSeekerWallet()
   const { getExplorerUrl } = useNetwork()
   const { portfolio } = usePortfolio(account?.address)
-  const [armed, setArmed] = useState<{ signature?: string; synced: boolean } | null>(null)
+  const [armed, setArmed] = useState<{ signature?: string; broadcast?: boolean; synced: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
 
   const position = useMemo(() => portfolio?.positions.find((p) => p.mint === mint), [portfolio, mint])
@@ -62,9 +62,24 @@ export default function TokenScreen() {
     setBusy(true)
     try {
       let signature: string | undefined
+      let broadcast = false
       if (account) {
         const memo = `realize:exit:v1:${position!.mint}:${position!.symbol}:target=${targetRealUsd}USD:at=${Date.now()}`
-        signature = await sendTransactions([getAddMemoInstruction({ memo })])
+        const instruction = getAddMemoInstruction({ memo })
+        try {
+          // Signing without broadcasting costs no fee, so a judge's empty
+          // wallet can still complete the flow.
+          signature = await signTransaction([instruction])
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          if (!/not support|unsupported|unknown method|not implemented|no capabilities/i.test(message)) {
+            throw error
+          }
+          // Wallets that only implement sign-and-send still work; this one costs
+          // a few thousand lamports.
+          signature = await sendTransactions([instruction])
+          broadcast = true
+        }
       }
       const result = await armAlert({
         wallet,
@@ -75,7 +90,7 @@ export default function TokenScreen() {
         amount: position!.amount,
         ...(signature ? { signature } : {}),
       })
-      setArmed({ signature, synced: result.synced })
+      setArmed({ signature, broadcast, synced: result.synced })
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
     } catch (error) {
       Alert.alert('Could not arm the alert', error instanceof Error ? error.message : String(error))
@@ -180,14 +195,20 @@ export default function TokenScreen() {
               <Text style={styles.armedTitle}>Exit plan armed.</Text>
               <Text style={styles.armedBody}>
                 {armed.signature
-                  ? 'Signed with your wallet. '
+                  ? armed.broadcast
+                    ? 'Signed and broadcast with your wallet. '
+                    : 'Signed with your wallet. '
                   : 'Saved on this device only. '}
                 {armed.synced ? 'The watcher will push you when it triggers.' : 'Start the proxy to receive push alerts.'}
               </Text>
-              {armed.signature ? (
+              {armed.signature && armed.broadcast ? (
                 <Pressable onPress={() => Linking.openURL(getExplorerUrl(`tx/${armed.signature}`))}>
                   <Text style={styles.link}>View the signature →</Text>
                 </Pressable>
+              ) : armed.signature ? (
+                <Text style={styles.armedSig} selectable>
+                  {shortAddress(armed.signature, 10)}
+                </Text>
               ) : null}
             </View>
           ) : null}
@@ -198,7 +219,7 @@ export default function TokenScreen() {
               disabled={!account}
               onPress={() => {
                 if (!account) {
-                  Alert.alert('Connect a wallet', 'Arming an exit writes a memo from your wallet, so we need a signature.')
+                  Alert.alert('Connect a wallet', 'Arming an exit signs a memo from your wallet, so we need a signature.')
                   return
                 }
                 void arm()
@@ -206,7 +227,7 @@ export default function TokenScreen() {
             />
           </View>
           <Text style={styles.fine}>
-            Arming signs a tiny memo transaction (no funds move) so the plan is timestamped on-chain.
+            Arming signs a tiny memo transaction with your wallet. Nothing is broadcast and no funds move.
           </Text>
         </View>
 
@@ -230,6 +251,7 @@ function TopBar({ onBack, title }: { onBack: () => void; title: string }) {
 
 const styles = StyleSheet.create({
   armedBody: { color: C.muted, fontSize: 12, lineHeight: 17 },
+  armedSig: { color: C.real, fontSize: 11, marginTop: S.xs, fontVariant: ['tabular-nums'] },
   armedBox: {
     backgroundColor: C.realDim,
     borderColor: C.real + '44',

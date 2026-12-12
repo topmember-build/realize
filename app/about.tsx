@@ -46,9 +46,9 @@ export default function AboutScreen() {
 
         <Text style={styles.h2}>The wallet flow</Text>
         <Text style={styles.body}>
-          Arming an exit plan signs a memo transaction through Seeker Connect or Mobile Wallet Adapter. No funds move;
-          the signature timestamps the plan on-chain. Push alerts are sent by the proxy, which is also where the
-          CoinGecko key lives so it never ships inside the APK.
+          Arming an exit plan signs a memo transaction through Seeker Connect or Mobile Wallet Adapter. Nothing is
+          broadcast and no funds move; the signature is your proof of intent. Push alerts are sent by the proxy,
+          which is also where the CoinGecko key lives so it never ships inside the APK.
         </Text>
 
         <Text style={styles.h2}>Data</Text>

@@ -11,6 +11,7 @@ import {
   compileTransaction,
   createTransactionMessage,
   getBase58Decoder,
+  getTransactionDecoder,
   getTransactionEncoder,
   Instruction,
   pipe,
@@ -34,6 +35,11 @@ export interface SeekerWalletContextValue {
   disconnect: () => Promise<void>
   identity: DappIdentity
   sendTransactions: (instructions: Instruction[]) => Promise<string>
+  /**
+   * Signs a transaction and returns the base58 signature without broadcasting.
+   * Costs nothing, so a wallet with an empty balance can still prove intent.
+   */
+  signTransaction: (instructions: Instruction[]) => Promise<string>
   signIn: (payload?: SeekerSignInPayload) => Promise<SeekerSignInResult>
   signMessages: (message: Uint8Array) => Promise<Uint8Array>
 }
@@ -106,6 +112,23 @@ export function SeekerWalletProvider({
         )
         const payload = new Uint8Array(getTransactionEncoder().encode(transaction))
         const [signature] = await (await seeker()).signAndSendTransactions([payload])
+        return getBase58Decoder().decode(signature)
+      },
+      async signTransaction(instructions) {
+        const { address } = connected()
+        const { value: latestBlockhash } = await client.rpc.getLatestBlockhash().send()
+        const transaction = pipe(
+          createTransactionMessage({ version: 0 }),
+          (message) => setTransactionMessageFeePayer(address, message),
+          (message) => setTransactionMessageLifetimeUsingBlockhash(latestBlockhash, message),
+          (message) => appendTransactionMessageInstructions(instructions, message),
+          compileTransaction,
+        )
+        const payload = new Uint8Array(getTransactionEncoder().encode(transaction))
+        const [signed] = await (await seeker()).signTransactions([payload])
+        const decoded = getTransactionDecoder().decode(signed)
+        const signature = Object.values(decoded.signatures)[0]
+        if (!signature) throw new Error('Wallet returned no signature')
         return getBase58Decoder().decode(signature)
       },
       async signIn(payload) {

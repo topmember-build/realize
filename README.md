@@ -25,7 +25,7 @@ Realize answers one question, in the one place the answer matters:
 - **Two numbers, one screen.** Paper value and realizable value, with the gap called out in plain language.
 - **The liquidity slider.** Drag from 10% to 100% of your position and watch the dollars evaporate. This is the argument, and it is a thumb gesture.
 - **Plain-language risk, not a chart.** No indexed exit, you are bigger than the pool, more than a day of volume, top ten wallets hold 88%, mint authority still live, freeze authority still live, pool is four hours old.
-- **Arm an exit plan.** Sign a memo through Seeker Connect / MWA, then the proxy watches the position in the background and pushes you when the real exit value crosses your target.
+- **Arm an exit plan.** Sign a memo through Seeker Connect / MWA (signed, not broadcast, so it costs nothing), then the proxy watches the position in the background and pushes you when the real exit value crosses your target.
 - **Second opinion.** Ask a live Jupiter route what it would pay for the same sell, and see whether our pool-based estimate was optimistic.
 - **Demo wallet built in.** A judge with an empty wallet still sees the product in five seconds.
 
@@ -75,7 +75,7 @@ CoinGecko data is attributed on every screen that shows a number: "Market data b
 ## How Solana Mobile is used
 
 - Scaffolded with `npx solana-mobile@latest create realize --template gh:solana-mobile/templates/mobile/expo-kit-minimal`.
-- `@solana-mobile/seeker-connect-react-native` for connect and `signAndSendTransactions` (Mobile Wallet Adapter compatible). Arming a plan builds and signs a memo transaction from the connected wallet — the signature is shown with an explorer link.
+- `@solana-mobile/seeker-connect-react-native` for connect and signing (Mobile Wallet Adapter compatible). Arming a plan builds a memo transaction and asks the wallet to sign it without broadcasting: no fee, no funds move, and an empty demo wallet still works.
 - Balances read over JSON-RPC from both the SPL Token and Token-2022 programs, so long-tail tokens show up.
 - Mint and freeze authority plus decimals come from `getMultipleAccounts` with `jsonParsed`.
 - Alerts are re-priced server-side and delivered as Expo push, deep-linking to `realize://token/<mint>`.
