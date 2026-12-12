@@ -6,7 +6,7 @@ Mapped one-to-one to the listing's requirements. Nothing here is optional.
 
 - [ ] Built from the official template: `npx solana-mobile@latest create realize --template gh:solana-mobile/templates/mobile/expo-kit-minimal` (recorded in the README).
 - [ ] Native Android. Expo + React Native, no Bubblewrap, no webshell, no PWA.
-- [ ] Connect **and** sign work on a device the judge installs: Seeker Connect → Fake Wallet → arm a plan → signature visible with an explorer link.
+- [ ] Connect **and** sign work on a device the judge installs: Seeker Connect → Fake Wallet → arm a plan → signature returned (an explorer link appears when the wallet falls back to sign-and-send).
 - [ ] `CG_KEY` is only in `server/.dev.vars` / Worker secrets. Grep the APK and the repo:
       `rg -n "CG-|x-cg-|api-key" --glob '!node_modules' --glob '!*.lock'`
 - [ ] CoinGecko data attributed on the portfolio, the token screen and the About screen.
@@ -29,7 +29,7 @@ Mapped one-to-one to the listing's requirements. Nothing here is optional.
 4. Connect → Fake Wallet approves.
 5. Open the worst token → drag the slider end to end.
 6. Ask Jupiter for a quote (or show the graceful failure).
-7. Arm the plan → approve → explorer link opens.
+7. Arm the plan → approve → signature returned, plan armed.
 8. Trigger a watcher push and tap it → deep link lands on the token.
 9. Airplane mode → labelled demo fallback, no crash, no infinite spinner.
 
