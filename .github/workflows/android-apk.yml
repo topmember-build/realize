@@ -29,7 +29,7 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -55,6 +55,16 @@ jobs:
         env:
           EXPO_PUBLIC_REALIZE_API: ${{ inputs.api_url || vars.REALIZE_API_URL }}
         run: npx expo prebuild --platform android --no-install
+
+      # The Gradle distribution and the native dependency cache dominated the
+      # first build; keeping them turns a cold build into a warm one.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
 
       - name: Build release APK
         working-directory: android
