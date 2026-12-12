@@ -1,6 +1,6 @@
 /**
- * The minimum KV surface Realize uses. Cloudflare's `KVNamespace` and the Deno
- * KV adapter in `server/deno/main.ts` both satisfy it.
+ * The minimum KV surface Realize uses. Cloudflare's `KVNamespace` and the KV
+ * adapter in `server/edge/main.ts` both satisfy it.
  */
 export interface KVStore {
   get<T>(key: string, type: 'json'): Promise<T | null>

@@ -11,9 +11,9 @@ import type { Env } from './env'
 /**
  * The whole HTTP surface, with no runtime-specific imports.
  *
- * `server/src/index.ts` mounts it on Cloudflare Workers; `server/deno/main.ts`
- * mounts the same app on Deno Deploy. Keeping the routes here means both hosts
- * serve identical behaviour.
+ * `server/src/index.ts` mounts it on Cloudflare Workers; `server/edge/main.ts`
+ * mounts the same app on any Deno-style runtime (and is what local dev runs).
+ * Keeping the routes here means every host serves identical behaviour.
  */
 export const app = new Hono<{ Bindings: Env }>()
 

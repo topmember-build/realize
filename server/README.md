@@ -15,34 +15,40 @@ npm run check:live                 # prices one real token end to end (no wrangl
 npm run dev                        # http://localhost:8787
 ```
 
-`npm run dev` runs the exact bundle Deno Deploy serves, under Node, with an in-memory KV. No Deno install, no Cloudflare account and no `wrangler` are needed. The watcher that Deno runs on a 5-minute cron runs every 30 seconds here (`WATCH_INTERVAL_SECONDS=5` to hurry it), so an armed plan can fire while you are looking at it. `npm run dev:cf` is the Cloudflare path if you have it working.
+`npm run dev` runs the exact artifact the edge entry produces, under Node, with an in-memory KV. No Deno install, no Cloudflare account and no `wrangler` are needed. The watcher that production runs on a 5-minute cron runs every 30 seconds here (`WATCH_INTERVAL_SECONDS=5` to hurry it), so an armed plan can fire while you are looking at it. `npm run dev:cf` is the `wrangler dev` path if it works on your network.
 
 ## Deploy
 
 Judges' phones need a public HTTPS URL, so deploy the proxy. The app never holds the key; it only knows this URL.
 
-### Deno Deploy (recommended)
+### Cloudflare Workers (recommended)
 
-Operated from CI: `.github/workflows/deploy-api.yml` bundles `deno/main.ts` into one module and deploys it.
+Free, open to new accounts, and it supplies the KV store and the 5-minute cron the watcher needs. Nothing has to run on your machine: `.github/workflows/deploy-api.yml` creates the namespace, deploys, and fails unless the live URL prices a real token.
 
-1. Create a free project at https://dash.deno.com.
-2. Create an access token and add it as the repository secret `DENO_DEPLOY_TOKEN`.
-3. Add the repository variable `DENO_PROJECT` with the project slug.
-4. In the Deno project's settings, add the variables from `.dev.vars` (`CG_KEY` first).
-5. Actions → **Deploy API** → Run workflow. It prints the `https://<project>.deno.dev` URL.
+1. Create a free account at https://dash.cloudflare.com/sign-up.
+2. My Profile → **API Tokens** → **Create Token** → **Edit Cloudflare Workers**.
+3. Add three repository secrets (Settings → Secrets and variables → Actions):
+   - `CLOUDFLARE_API_TOKEN` — the token from step 2
+   - `CLOUDFLARE_ACCOUNT_ID` — Workers & Pages overview, right column
+   - `CG_KEY` — the CoinGecko Analyst key
+4. Actions → **Deploy API** → **Run workflow**. It prints `LIVE: https://realize-proxy.<subdomain>.workers.dev`.
 
-Deno Deploy supplies the KV store (`Deno.openKv`) and the 5-minute cron (`Deno.cron`), so nothing else is needed.
+If the first run stops with "workers.dev subdomain", open Workers & Pages once in the dashboard, choose a subdomain, and re-run.
 
-To check the artifact before deploying, without Deno installed: `npm run smoke:deno` runs the bundled module under a small Deno shim and makes real requests to `/health`, `/v1/token/:mint`, `/v1/watch` and `/v1/watches`.
-
-### Cloudflare Workers (alternative)
+By hand instead:
 
 ```bash
-npx wrangler login                       # opens the browser once
-npx wrangler kv namespace create WATCH   # paste the printed id into wrangler.toml
-npx wrangler secret put CG_KEY           # the Analyst key, stored by Cloudflare
-npx wrangler deploy                      # prints https://realize-proxy.<subdomain>.workers.dev
+npx wrangler login
+npx wrangler kv namespace create realize-watch   # paste the id into wrangler.toml
+npx wrangler secret put CG_KEY
+npx wrangler deploy
 ```
+
+### Deno Deploy (no longer an option)
+
+Deno Deploy closed to new projects in 2026 and shuts down in April 2027. `server/edge/main.ts` is still a working Deno entry, and it is what local development runs, but do not deploy there.
+
+To check the edge artifact before deploying, without Deno or Wrangler: `npm run smoke:edge` runs the bundled module under a small shim and makes real requests to `/health`, `/v1/token/:mint`, `/v1/watch` and `/v1/watches`.
 
 Either way, then set `EXPO_PUBLIC_REALIZE_API` to the printed URL in the app's `.env` (or the `REALIZE_API_URL` Actions variable) and rebuild.
 

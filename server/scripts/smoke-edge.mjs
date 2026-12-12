@@ -1,13 +1,13 @@
 /**
- * Proves the deploy artifact without Deno installed.
+ * Proves the edge artifact without Deno or Wrangler installed.
  *
- *   npm run smoke:deno
+ *   npm run smoke:edge
  *
  * Builds the bundle, serves it through the same shim `npm run dev` uses, and
  * makes real requests: health, a live token, watch create and list.
  */
 import { createServer } from 'node:http'
-import { loadBundle, readDevVars, toNodeListener } from './deno-shim.mjs'
+import { loadBundle, readDevVars, toNodeListener } from './edge-shim.mjs'
 
 const { handler } = await loadBundle({ vars: readDevVars() })
 const server = createServer(toNodeListener(handler))

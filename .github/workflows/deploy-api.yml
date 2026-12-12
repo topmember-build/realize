@@ -1,19 +1,29 @@
 name: Deploy API
 
-# Deploys the CoinGecko proxy to Deno Deploy as one bundled module, so the
-# deployed artifact has no import graph to resolve.
+# Deploys the CoinGecko proxy to Cloudflare Workers and then proves the live URL
+# answers, so a misconfigured deploy fails here instead of on a judge's phone.
 #
 # One-time setup:
-#   1. Create a project at https://dash.deno.com (free).
-#   2. Create an access token there, add it as the secret DENO_DEPLOY_TOKEN.
-#   3. Add the variable DENO_PROJECT with the project slug.
-#   4. In the project's settings, add the env vars from server/.dev.vars
-#      (CG_KEY is the important one).
+#   1. Cloudflare account (free): https://dash.cloudflare.com/sign-up
+#   2. My Profile -> API Tokens -> Create Token -> "Edit Cloudflare Workers"
+#      template (Workers Scripts:Edit + Workers KV Storage:Edit).
+#   3. Repository secrets:
+#        CLOUDFLARE_API_TOKEN   the token from step 2
+#        CLOUDFLARE_ACCOUNT_ID  Workers & Pages overview, right-hand column
+#        CG_KEY                 the CoinGecko Analyst key
+#   4. Run this workflow. It creates the KV namespace if needed, deploys, and
+#      prints the https://realize-proxy.<subdomain>.workers.dev URL.
+#
+# If the first run stops with "workers.dev subdomain", open Workers & Pages once
+# in the dashboard and pick a subdomain, then re-run.
 
 on:
-  # Manual only: it needs DENO_PROJECT and DENO_DEPLOY_TOKEN set first, and a
-  # red check on every push would be noise until they are.
+  # Manual only: it needs the three secrets first, and a red check on every push
+  # would be noise until they exist.
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
 
 concurrency:
   group: deploy-api
@@ -35,53 +45,87 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
 
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-
       - name: Install and typecheck
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npm ci
           npm run typecheck
 
-      - name: Bundle for Deno
-        run: npm run build:deno
+      # Create the KV namespace once, then put its id into the config. Wrangler
+      # cannot take the id from an environment variable, so the placeholder in
+      # wrangler.toml is filled in here.
+      - name: Provision KV
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          find_id() {
+            npx wrangler kv namespace list --json 2>/dev/null | node -e '
+              let raw = ""
+              process.stdin.on("data", (d) => (raw += d)).on("end", () => {
+                const list = JSON.parse(raw || "[]")
+                const hit = list.find((n) => n.title === "realize-watch")
+                console.log(hit ? hit.id : "")
+              })'
+          }
+          id=$(find_id)
+          if [ -z "$id" ]; then
+            npx wrangler kv namespace create realize-watch
+            id=$(find_id)
+          fi
+          if [ -z "$id" ]; then
+            echo "::error::could not resolve the KV namespace id"
+            exit 1
+          fi
+          sed -i "s/REPLACE_WITH_KV_NAMESPACE_ID/$id/" wrangler.toml
+          echo "KV namespace: $id"
+
+      - name: Push the CoinGecko key as a Worker secret
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CG_KEY: ${{ secrets.CG_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CG_KEY:-}" ]; then
+            echo "::error::CG_KEY is not set. Add it as a repository secret."
+            exit 1
+          fi
+          printf '%s' "$CG_KEY" | npx wrangler secret put CG_KEY
 
       - name: Deploy
         env:
-          DENO_DEPLOY_TOKEN: ${{ secrets.DENO_DEPLOY_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "${{ vars.DENO_PROJECT }}" ]; then
-            echo "Set the DENO_PROJECT repository variable first." >&2
+          set -euo pipefail
+          npx wrangler deploy 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1 || true)
+          if [ -z "$url" ]; then
+            echo "::error::deploy did not report a workers.dev URL (see the log above)"
             exit 1
           fi
-          deno run -A jsr:@deno/deployctl deploy \
-            --project="${{ vars.DENO_PROJECT }}" \
-            --prod \
-            .deploy/main.mjs
+          echo "WORKER_URL=$url" >> "$GITHUB_ENV"
 
-      # Deploying is not the same as working. Hit the live URL the app will use
-      # and require a CoinGecko key and a priced token, so a misconfigured
-      # project fails here instead of on a judge's phone.
+      # Deploying is not the same as working. Require a key and real pools.
       - name: Verify the live API
         run: |
-          url="https://${{ vars.DENO_PROJECT }}.deno.dev"
-          echo "checking $url"
+          set -euo pipefail
+          echo "checking $WORKER_URL"
           body=""
           for attempt in 1 2 3 4 5 6; do
-            body=$(curl -fsS --max-time 20 "$url/health" 2>/dev/null) && \
+            body=$(curl -fsS --max-time 20 "$WORKER_URL/health" 2>/dev/null) && \
               echo "$body" | grep -q '"coinGeckoKey":true' && break
-            echo "attempt $attempt: not ready"
+            echo "attempt $attempt: not ready ($body)"
             sleep 10
           done
           echo "$body" | grep -q '"coinGeckoKey":true' || {
-            echo "::error::$url/health is not live with a CoinGecko key"
-            exit 1
-          }
-          token=$(curl -fsS --max-time 30 "$url/v1/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263")
+            echo "::error::$WORKER_URL/health is not live with a CoinGecko key"; exit 1; }
+          token=$(curl -fsS --max-time 30 "$WORKER_URL/v1/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263")
           echo "$token" | head -c 240; echo
-          echo "$token" | grep -q '"pools"' || {
-            echo "::error::live token route returned no pools"
-            exit 1
-          }
-          echo "LIVE: $url"
+          echo "$token" | grep -q '"pools"' || { echo "::error::live token route returned no pools"; exit 1; }
+          echo "LIVE: $WORKER_URL"
+          echo "Set the repository variable REALIZE_API_URL to this URL."

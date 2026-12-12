@@ -2,8 +2,9 @@ import { app, runWatcher } from './app'
 import type { Env } from './env'
 
 /**
- * Cloudflare Workers entry. The routes and the watcher live in `app.ts` so the
- * same code can also run on Deno Deploy (`server/deno/main.ts`).
+ * Cloudflare Workers entry, the documented deploy target. The routes and the
+ * watcher live in `app.ts`; `server/edge/main.ts` mounts the same code on any
+ * Deno-style runtime, which is also what `npm run dev` runs locally.
  */
 export default {
   fetch: app.fetch,

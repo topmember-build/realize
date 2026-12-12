@@ -39,7 +39,7 @@ Connect with Seeker Connect / Fake Wallet. Go back to the token, tap **Arm exit 
 > "Arming signs the plan with your wallet - a memo, no funds move, nothing broadcast - and then the phone stops being the thing that watches the market."
 
 **1:45–2:15 — the push.**
-Fire the watcher. In the demo that is `npm run dev` in `server/`, which runs the same watcher callback as Deno Deploy every 30 seconds (`WATCH_INTERVAL_SECONDS`), then a `POST /v1/watch` with a target the position already meets. Notification lands:
+Fire the watcher. In the demo that is `npm run dev` in `server/`, which runs the same watcher callback as the deployed Worker every 30 seconds (`WATCH_INTERVAL_SECONDS`), then a `POST /v1/watch` with a target the position already meets. Notification lands:
 
 > "TRLLN exit opened — you can now exit for $412."
 

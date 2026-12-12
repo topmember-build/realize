@@ -1,14 +1,14 @@
 /**
- * Local proxy server: the exact bundle Deno Deploy runs, on plain Node.
+ * Local proxy server: the exact bundle the edge entry produces, on plain Node.
  *
  *   npm run dev     ->  http://localhost:8787
  *
- * `wrangler dev` is not required (and is painful on a slow network). Deno
- * Deploy fires the watcher on its own cron; here the same callback runs every
+ * `wrangler dev` is not required (and is painful on a slow network). The hosted
+ * runtime fires the watcher on its own cron; here the same callback runs every
  * 30 seconds, so an armed plan can fire while you are looking at it.
  */
 import { createServer } from 'node:http'
-import { loadBundle, readDevVars, toNodeListener } from './deno-shim.mjs'
+import { loadBundle, readDevVars, toNodeListener } from './edge-shim.mjs'
 
 const vars = { ...readDevVars(), ...process.env }
 const port = Number(process.env.PORT ?? 8787)
@@ -20,12 +20,12 @@ if (!vars.CG_KEY) {
 
 const { handler, crons } = await loadBundle({ vars })
 createServer(toNodeListener(handler)).listen(port, () => {
-  console.log(`realize proxy (bundled, Deno-compatible) on http://localhost:${port}`)
+  console.log(`realize proxy (bundled, edge-ready) on http://localhost:${port}`)
   console.log(`health: http://localhost:${port}/health`)
 })
 
 for (const cron of crons) {
-  console.log(`watcher "${cron.name}" (${cron.schedule} on Deno Deploy) every ${watchEvery / 1000}s here`)
+  console.log(`watcher "${cron.name}" (${cron.schedule} in production) every ${watchEvery / 1000}s here`)
   const tick = () =>
     cron.task().catch((error) => console.error(`watcher "${cron.name}" failed:`, error?.message ?? error))
   setInterval(tick, watchEvery).unref()

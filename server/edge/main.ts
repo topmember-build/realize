@@ -1,13 +1,14 @@
 /**
- * Deno Deploy entry.
+ * Portable edge entry: one module that runs anywhere with a `Deno.serve`-style
+ * fetch (the local dev server, Deno Deploy, Deno on a box).
  *
- * Deno Deploy is the recommended host for the judge-facing build: it is free,
- * always on, gives an HTTPS URL, and supplies both a KV store and cron, so the
- * proxy needs no database or scheduler of its own.
+ * Cloudflare Workers is the documented host for the judge-facing build
+ * (`src/index.ts`); Deno Deploy closed to new projects in 2026. This entry
+ * exists because local development runs exactly this bundle under Node, which
+ * keeps one code path for routes, KV and the watcher.
  *
- * Deploy: connect the GitHub repo in the Deno Deploy dashboard, set the entry
- * point to `server/deno/main.ts`, and add CG_KEY (plus the optional vars from
- * `.dev.vars.example`) as environment variables.
+ * The KV adapter below is the only host-specific line: it maps the app's
+ * three-method KV surface onto `Deno.openKv`.
  */
 import { app, runWatcher } from '../src/app'
 import type { Env, KVStore } from '../src/env'
