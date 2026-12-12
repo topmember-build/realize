@@ -73,6 +73,32 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk \
              "out/realize-${GITHUB_SHA::7}.apk"
 
+      # A release build must carry a JS bundle, must not carry CoinGecko
+      # credentials, and must actually contain the API URL it was given: an
+      # empty URL silently ships a demo-only app, which reads as broken.
+      - name: Gate the APK
+        env:
+          API_URL: ${{ inputs.api_url || vars.REALIZE_API_URL }}
+        run: |
+          set -euo pipefail
+          apk=$(ls out/*.apk)
+          unzip -p "$apk" assets/index.android.bundle > bundle.js
+          test -s bundle.js || { echo "::error::no JS bundle in the APK"; exit 1; }
+          test "$(stat -c%s bundle.js)" -gt 200000 || { echo "::error::bundle is suspiciously small"; exit 1; }
+          for needle in 'x-cg-pro-api-key' 'x-cg-demo-api-key' 'CG-'; do
+            if grep -qF -- "$needle" bundle.js; then
+              echo "::error::APK bundle contains $needle"
+              exit 1
+            fi
+          done
+          if [ -n "${API_URL:-}" ]; then
+            grep -qF -- "$API_URL" bundle.js || { echo "::error::API URL $API_URL is not in the bundle"; exit 1; }
+            echo "bundle targets $API_URL"
+          else
+            echo "no API URL set: this is a demo-only build"
+          fi
+          echo "bundle: $(stat -c%s bundle.js) bytes, no credentials"
+
       - uses: actions/upload-artifact@v4
         with:
           name: realize-apk
