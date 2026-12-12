@@ -149,6 +149,8 @@ The app ships with a labelled demo wallet, so a build is useful before the proxy
 
 The workflow typechecks, runs the model tests, prebuilds, and uploads `realize-<sha>.apk`.
 
+Before handing an APK to anyone, run the gate: `powershell -ExecutionPolicy Bypass -File scripts/verify-apk.ps1 -Apk path\to\app-release.apk`. It prints the package, ABIs and signature, then searches the JS bundle, dex and resources for the real `CG_KEY` from `server/.dev.vars` (not a guess) and exits non-zero if it finds it.
+
 Locally (needs the SDK from step 0, plus a multi-hundred-MB NDK download the first time):
 
 ```bash
