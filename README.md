@@ -94,7 +94,7 @@ The API key never enters the APK. The app talks only to `server/`, which holds `
 
 ## Run it
 
-**0. Windows one-time setup (optional, no admin).** Installs JDK 17, the Android SDK, `adb`, `sdkmanager`, build-tools, and sets `ANDROID_HOME` / `JAVA_HOME`. Downloads resume if the connection drops.
+**0. Windows one-time setup (optional, no admin).** Installs JDK 17, the Android SDK, `adb`, `sdkmanager`, build-tools, and sets `ANDROID_HOME` / `JAVA_HOME`. Downloads resume if the connection drops. Packages are unpacked from mirrored archives, so it does not depend on `sdkmanager`, which stalls on a slow link; the JDK comes from Microsoft's CDN for the same reason.
 
 ```bash
 powershell -ExecutionPolicy Bypass -File scripts/install-android-sdk.ps1

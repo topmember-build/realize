@@ -31,6 +31,15 @@ function Step([string]$message) { Write-Host "`n==> $message" -ForegroundColor C
 function Ok([string]$message) { Write-Host "    $message" -ForegroundColor Green }
 function Warn([string]$message) { Write-Host "    $message" -ForegroundColor Yellow }
 
+# Native tools (java, sdkmanager, avdmanager) write progress to stderr. PowerShell
+# turns that into error records, and with $ErrorActionPreference = 'Stop' the
+# script would abort on a perfectly successful `java -version`. Capture, never throw.
+function Capture-Native([scriptblock]$call) {
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try { return (& $call 2>&1 | Out-String) } finally { $ErrorActionPreference = $previous }
+}
+
 New-Item -ItemType Directory -Force $DownloadDir, $SdkPath | Out-Null
 
 # ---------------------------------------------------------------- helpers ---
@@ -177,9 +186,11 @@ if (-not $jdkHome) {
   if ((Test-Path $legacy) -and -not (Test-Path $zip)) { Move-Item $legacy $zip }
 
   $mirrors = @(
-    'https://api.adoptium.net/v3/binary/latest/17/ga/windows/x64/jdk/hotspot/normal/eclipse?project=jdk',
+    # Microsoft's CDN was the only one that sustained a useful rate here; the
+    # Adoptium API redirect stalls on this network.
     'https://aka.ms/download-jdk/microsoft-jdk-17-windows-x64.zip',
-    'https://corretto.aws/downloads/latest/amazon-corretto-17-x64-windows-jdk.zip'
+    'https://corretto.aws/downloads/latest/amazon-corretto-17-x64-windows-jdk.zip',
+    'https://api.adoptium.net/v3/binary/latest/17/ga/windows/x64/jdk/hotspot/normal/eclipse?project=jdk'
   )
   $downloaded = $false
   foreach ($url in $mirrors) {
@@ -210,7 +221,8 @@ if (-not $jdkHome) {
 
 $env:JAVA_HOME = $jdkHome
 $env:Path = "$jdkHome\bin;$env:Path"
-Ok (& (Join-Path $jdkHome 'bin\java.exe') -version 2>&1 | Select-Object -First 1)
+$javaVersion = (Capture-Native { & (Join-Path $jdkHome 'bin\java.exe') -version }) -split "`r?`n" | Select-Object -First 1
+Ok $javaVersion.Trim()
 
 # ------------------------------------------------------- Command line tools -
 Step "Android SDK at $SdkPath"
@@ -261,17 +273,17 @@ if ($IncludeEmulator -and -not $SkipEmulator) {
 
   Step "Creating AVD $AvdName"
   $avdManager = Join-Path $SdkPath 'cmdline-tools\latest\bin\avdmanager.bat'
-  $existing = & $avdManager list avd 2>&1 | Out-String
+  $existing = Capture-Native { & $avdManager list avd }
   if ($existing -match [regex]::Escape($AvdName)) {
     Ok 'AVD already exists'
   } else {
     $env:ANDROID_HOME = $SdkPath
-    $created = 'no' | & $avdManager create avd -n $AvdName -k $sysImage -d pixel_6 --force 2>&1
-    if ($LASTEXITCODE -ne 0) {
+    $created = Capture-Native { 'no' | & $avdManager create avd -n $AvdName -k $sysImage -d pixel_6 --force }
+    if ($created -match '(?i)\berror\b') {
       # Older/newer tools may not have the pixel_6 device profile.
-      $created = 'no' | & $avdManager create avd -n $AvdName -k $sysImage --force 2>&1
+      $created = Capture-Native { 'no' | & $avdManager create avd -n $AvdName -k $sysImage --force }
     }
-    $created | Select-Object -Last 3 | ForEach-Object { Write-Host "    $_" }
+    $created -split "`r?`n" | Select-Object -Last 3 | ForEach-Object { Write-Host "    $_" }
   }
 }
 
@@ -295,14 +307,25 @@ Ok 'environment updated (open a new terminal to pick it up)'
 # --------------------------------------------------------------- Verify -----
 Step 'Verifying'
 $adb = Join-Path $SdkPath 'platform-tools\adb.exe'
-$sdkManager = Join-Path $SdkPath 'cmdline-tools\latest\bin\sdkmanager.bat'
 & $adb version | Select-Object -First 2 | ForEach-Object { Write-Host "    $_" }
-$installed = & $sdkManager --sdk_root=$SdkPath --list_installed 2>&1 | Select-String -Pattern '^  [a-z]' | ForEach-Object { $_.Line.Trim() }
+# Read the installed tree instead of calling `sdkmanager --list_installed`:
+# that command refreshes the remote repository index, which stalls for minutes
+# on this network even though every package is already on disk.
+$installed = @()
+foreach ($dir in @('platforms', 'build-tools', 'platform-tools', 'system-images')) {
+  $path = Join-Path $SdkPath $dir
+  if (Test-Path $path) {
+    $installed += Get-ChildItem $path -Directory | ForEach-Object { "$dir/$($_.Name)" }
+  }
+}
+if (Test-Path (Join-Path $SdkPath 'emulator\emulator.exe')) { $installed += 'emulator' }
+if (Test-Path (Join-Path $SdkPath 'platform-tools\adb.exe')) { $installed += 'platform-tools' }
+if (Test-Path (Join-Path $SdkPath 'cmdline-tools\latest')) { $installed += 'cmdline-tools/latest' }
 $installed | ForEach-Object { Write-Host "    $_" }
 
 $emu = Join-Path $SdkPath 'emulator\emulator.exe'
 if (Test-Path $emu) {
-  & $emu -accel-check 2>&1 | Select-Object -First 3 | ForEach-Object { Write-Host "    $_" }
+  Capture-Native { & $emu -accel-check } -split "`r?`n" | Select-Object -First 3 | ForEach-Object { Write-Host "    $_" }
   & $emu -list-avds | ForEach-Object { Write-Host "    AVD: $_" }
 } else {
   Write-Host '    emulator: skipped (re-run with -IncludeEmulator to add it)' -ForegroundColor Yellow
