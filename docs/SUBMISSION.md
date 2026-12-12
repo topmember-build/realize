@@ -7,8 +7,7 @@ Mapped one-to-one to the listing's requirements. Nothing here is optional.
 - [ ] Built from the official template: `npx solana-mobile@latest create realize --template gh:solana-mobile/templates/mobile/expo-kit-minimal` (recorded in the README).
 - [ ] Native Android. Expo + React Native, no Bubblewrap, no webshell, no PWA.
 - [ ] Connect **and** sign work on a device the judge installs: Seeker Connect → Fake Wallet → arm a plan → signature returned (an explorer link appears when the wallet falls back to sign-and-send).
-- [ ] `CG_KEY` is only in `server/.dev.vars` / Worker secrets. Grep the APK and the repo:
-      `rg -n "CG-|x-cg-|api-key" --glob '!node_modules' --glob '!*.lock'`
+- [ ] `CG_KEY` is only in `server/.dev.vars` / Worker secrets. The header *name* appears in server code; the key must appear nowhere. Check the APK with `scripts/verify-apk.ps1` (it reads the key from `.dev.vars` and searches the bundle and dex), and check history with `git log --all -S"<first 8 characters of the key>"`, which must print nothing.
 - [ ] CoinGecko data attributed on the portfolio, the token screen and the About screen.
 - [ ] Deployed and pointed at mainnet (or devnet, but mainnet is the stronger demo).
 - [ ] One track only. This is the Solana Mobile track, not Consumer Apps.
