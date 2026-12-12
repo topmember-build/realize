@@ -11,13 +11,9 @@ name: Deploy API
 #      (CG_KEY is the important one).
 
 on:
+  # Manual only: it needs DENO_PROJECT and DENO_DEPLOY_TOKEN set first, and a
+  # red check on every push would be noise until they are.
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'server/**'
-      - 'lib/realize/**'
-      - '.github/workflows/deploy-api.yml'
 
 concurrency:
   group: deploy-api
