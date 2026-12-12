@@ -1,0 +1,65 @@
+name: Deploy API
+
+# Deploys the CoinGecko proxy to Deno Deploy as one bundled module, so the
+# deployed artifact has no import graph to resolve.
+#
+# One-time setup:
+#   1. Create a project at https://dash.deno.com (free).
+#   2. Create an access token there, add it as the secret DENO_DEPLOY_TOKEN.
+#   3. Add the variable DENO_PROJECT with the project slug.
+#   4. In the project's settings, add the env vars from server/.dev.vars
+#      (CG_KEY is the important one).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'lib/realize/**'
+      - '.github/workflows/deploy-api.yml'
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Install and typecheck
+        run: |
+          npm ci
+          npm run typecheck
+
+      - name: Bundle for Deno
+        run: npm run build:deno
+
+      - name: Deploy
+        env:
+          DENO_DEPLOY_TOKEN: ${{ secrets.DENO_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "${{ vars.DENO_PROJECT }}" ]; then
+            echo "Set the DENO_PROJECT repository variable first." >&2
+            exit 1
+          fi
+          deno run -A jsr:@deno/deployctl deploy \
+            --project="${{ vars.DENO_PROJECT }}" \
+            --prod \
+            .deploy/main.mjs

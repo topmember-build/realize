@@ -10,7 +10,7 @@
 └──────────────┬───────────────┘
                │ HTTPS, no keys
 ┌──────────────▼───────────────┐
-│  Cloudflare Worker (server/) │
+│  Edge proxy (server/)        │
 │  • /v1/portfolio             │
 │  • /v1/token/:mint           │
 │  • /v1/watch                 │

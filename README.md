@@ -86,7 +86,7 @@ CoinGecko data is attributed on every screen that shows a number: "Market data b
 app/              routes: portfolio, token detail, about
 features/realize/ hero, slider, signals, alert flow
 lib/realize/      the model, formats, demo wallet, API client   ← shared with the server
-server/           Cloudflare Worker: CoinGecko proxy, exit watcher, push
+server/           proxy + exit watcher (Deno Deploy or Cloudflare Workers)
 docs/             demo script, architecture, screenshot slots
 ```
 
@@ -121,12 +121,14 @@ npm run probe
 npm run check:live   # prints one real token's paper vs real value, no browser needed
 ```
 
-**2. Proxy.**
+**2. Proxy.** Locally:
 
 ```bash
 cd server
 npm run dev          # http://localhost:8787
 ```
+
+For the judge-facing build, deploy it once (Deno Deploy via the **Deploy API** workflow, or Cloudflare Workers). See `server/README.md`; the app only ever knows the resulting HTTPS URL.
 
 **3. App.**
 From the repository root:

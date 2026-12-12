@@ -1,6 +1,6 @@
 # Realize proxy
 
-Small Cloudflare Worker in front of CoinGecko. Two jobs:
+Small edge service in front of CoinGecko. Two jobs:
 
 1. **Keep the key out of the APK.** The app never sees `CG_KEY`.
 2. **Watch armed exit plans** on a 5-minute cron and send an Expo push when the real exit value crosses the target.
@@ -19,13 +19,30 @@ npm run dev                        # http://localhost:8787
 
 ## Deploy
 
+Judges' phones need a public HTTPS URL, so deploy the proxy. The app never holds the key; it only knows this URL.
+
+### Deno Deploy (recommended)
+
+Operated from CI: `.github/workflows/deploy-api.yml` bundles `deno/main.ts` into one module and deploys it.
+
+1. Create a free project at https://dash.deno.com.
+2. Create an access token and add it as the repository secret `DENO_DEPLOY_TOKEN`.
+3. Add the repository variable `DENO_PROJECT` with the project slug.
+4. In the Deno project's settings, add the variables from `.dev.vars` (`CG_KEY` first).
+5. Actions → **Deploy API** → Run workflow. It prints the `https://<project>.deno.dev` URL.
+
+Deno Deploy supplies the KV store (`Deno.openKv`) and the 5-minute cron (`Deno.cron`), so nothing else is needed.
+
+### Cloudflare Workers (alternative)
+
 ```bash
-npx wrangler kv namespace create WATCH   # put the id in wrangler.toml
-npx wrangler secret put CG_KEY
-npx wrangler deploy
+npx wrangler login                       # opens the browser once
+npx wrangler kv namespace create WATCH   # paste the printed id into wrangler.toml
+npx wrangler secret put CG_KEY           # the Analyst key, stored by Cloudflare
+npx wrangler deploy                      # prints https://realize-proxy.<subdomain>.workers.dev
 ```
 
-Then set `EXPO_PUBLIC_REALIZE_API=https://<worker>.workers.dev` in the app's `.env` and rebuild.
+Either way, then set `EXPO_PUBLIC_REALIZE_API` to the printed URL in the app's `.env` (or the `REALIZE_API_URL` Actions variable) and rebuild.
 
 ## Routes
 
