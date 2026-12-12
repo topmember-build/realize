@@ -72,6 +72,16 @@ jobs:
             echo "::error::CLOUDFLARE_API_TOKEN is not set."
             exit 1
           fi
+          # 32 hex characters is an account id; a token is 40. This is the most
+          # common mix-up, and Cloudflare only says "invalid format".
+          if printf '%s' "$token" | grep -Eq '^[0-9a-fA-F]{32}$'; then
+            echo "::error::CLOUDFLARE_API_TOKEN looks like an account ID (32 hex characters). Create a token at https://dash.cloudflare.com/profile/api-tokens with the Edit Cloudflare Workers template, then set the secret again."
+            exit 1
+          fi
+          if [ ${#token} -eq 37 ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN looks like a Global API Key (37 characters). Use an API token instead, or add CLOUDFLARE_EMAIL and switch the workflow to X-Auth-Key headers."
+            exit 1
+          fi
           if printf '%s' "$token" | grep -Eq '^[A-Za-z0-9_-]{40}$'; then
             echo "token: 40 characters, as expected"
           else
