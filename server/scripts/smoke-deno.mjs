@@ -9,7 +9,7 @@
 import { createServer } from 'node:http'
 import { loadBundle, readDevVars, toNodeListener } from './deno-shim.mjs'
 
-const handler = await loadBundle({ vars: readDevVars() })
+const { handler } = await loadBundle({ vars: readDevVars() })
 const server = createServer(toNodeListener(handler))
 await new Promise((resolve) => server.listen(8787, resolve))
 

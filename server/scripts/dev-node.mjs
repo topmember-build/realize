@@ -1,24 +1,32 @@
 /**
  * Local proxy server: the exact bundle Deno Deploy runs, on plain Node.
  *
- *   npm run build:deno && npm run dev     ->  http://localhost:8787
+ *   npm run dev     ->  http://localhost:8787
  *
- * `wrangler dev` is not required (and is painful on a slow network); the Deno
- * cron does not run here, which is fine because alerts are only re-priced in
- * production.
+ * `wrangler dev` is not required (and is painful on a slow network). Deno
+ * Deploy fires the watcher on its own cron; here the same callback runs every
+ * 30 seconds, so an armed plan can fire while you are looking at it.
  */
 import { createServer } from 'node:http'
 import { loadBundle, readDevVars, toNodeListener } from './deno-shim.mjs'
 
 const vars = { ...readDevVars(), ...process.env }
 const port = Number(process.env.PORT ?? 8787)
+const watchEvery = Number(process.env.WATCH_INTERVAL_SECONDS ?? 30) * 1000
 
 if (!vars.CG_KEY) {
   console.warn('CG_KEY is empty: /v1/token and /v1/portfolio will fail. Put it in server/.dev.vars.')
 }
 
-const handler = await loadBundle({ vars })
+const { handler, crons } = await loadBundle({ vars })
 createServer(toNodeListener(handler)).listen(port, () => {
   console.log(`realize proxy (bundled, Deno-compatible) on http://localhost:${port}`)
   console.log(`health: http://localhost:${port}/health`)
 })
+
+for (const cron of crons) {
+  console.log(`watcher "${cron.name}" (${cron.schedule} on Deno Deploy) every ${watchEvery / 1000}s here`)
+  const tick = () =>
+    cron.task().catch((error) => console.error(`watcher "${cron.name}" failed:`, error?.message ?? error))
+  setInterval(tick, watchEvery).unref()
+}

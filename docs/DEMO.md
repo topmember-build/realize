@@ -4,7 +4,7 @@ The video is won in the first 15 seconds and again at the slider. Everything els
 
 ## Before you record
 
-1. Emulator or Seeker with the **Fake Wallet** installed and funded.
+1. Emulator or Seeker with the **Fake Wallet** installed. It needs no SOL: arming signs a memo and broadcasts nothing.
 2. `cd server && npm run dev`, with `CG_KEY` in `.dev.vars`.
 3. `cd realize && npm run android` and leave the app on the portfolio screen in **demo mode**.
 4. Airplane-mode check: kill the proxy once and confirm the app degrades to the labelled demo instead of a blank screen. Then restart it.
@@ -39,7 +39,7 @@ Connect with Seeker Connect / Fake Wallet. Go back to the token, tap **Arm exit 
 > "Arming signs the plan with your wallet - a memo, no funds move, nothing broadcast - and then the phone stops being the thing that watches the market."
 
 **1:45–2:15 — the push.**
-Fire the watcher (in the demo: `npx wrangler dev` + a seeded rule, or show a real one already armed). Notification lands:
+Fire the watcher. In the demo that is `npm run dev` in `server/`, which runs the same watcher callback as Deno Deploy every 30 seconds (`WATCH_INTERVAL_SECONDS`), then a `POST /v1/watch` with a target the position already meets. Notification lands:
 
 > "TRLLN exit opened — you can now exit for $412."
 
