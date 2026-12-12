@@ -30,6 +30,9 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    # Creating the release needs a write token; the default is read-only.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
