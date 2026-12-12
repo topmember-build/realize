@@ -139,12 +139,22 @@ npm run android           # or: npx expo run:android
 
 **4. Build the APK.**
 
+The app ships with a labelled demo wallet, so a build is useful before the proxy is deployed. The fastest path is CI — the runner already has the Android SDK, NDK and CMake:
+
+1. Push the repo to GitHub.
+2. Settings → Secrets and variables → Actions → Variables → `REALIZE_API_URL` = your deployed worker URL.
+3. Actions → **Android APK** → Run workflow, or push a `v*` tag to attach the APK to a release.
+
+The workflow typechecks, runs the model tests, prebuilds, and uploads `realize-<sha>.apk`.
+
+Locally (needs the SDK from step 0, plus a multi-hundred-MB NDK download the first time):
+
 ```bash
 npm run android:build        # expo prebuild
 cd android && ./gradlew assembleRelease
 ```
 
-Host the APK on a GitHub release and link it here. Add a `google-services.json` from Firebase if you want production Expo push on Android; without it the app still works and shows alerts as saved locally.
+`EXPO_PUBLIC_REALIZE_API` is baked into the JS at build time, so set it in `.env` (or pass it in the environment) before building for a real phone. Host the APK on a GitHub release and link it here. Add a `google-services.json` from Firebase if you want production Expo push on Android; without it the app still works and shows alerts as saved locally.
 
 ## Demo video
 
