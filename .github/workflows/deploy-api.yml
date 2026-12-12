@@ -59,3 +59,29 @@ jobs:
             --project="${{ vars.DENO_PROJECT }}" \
             --prod \
             .deploy/main.mjs
+
+      # Deploying is not the same as working. Hit the live URL the app will use
+      # and require a CoinGecko key and a priced token, so a misconfigured
+      # project fails here instead of on a judge's phone.
+      - name: Verify the live API
+        run: |
+          url="https://${{ vars.DENO_PROJECT }}.deno.dev"
+          echo "checking $url"
+          body=""
+          for attempt in 1 2 3 4 5 6; do
+            body=$(curl -fsS --max-time 20 "$url/health" 2>/dev/null) && \
+              echo "$body" | grep -q '"coinGeckoKey":true' && break
+            echo "attempt $attempt: not ready"
+            sleep 10
+          done
+          echo "$body" | grep -q '"coinGeckoKey":true' || {
+            echo "::error::$url/health is not live with a CoinGecko key"
+            exit 1
+          }
+          token=$(curl -fsS --max-time 30 "$url/v1/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263")
+          echo "$token" | head -c 240; echo
+          echo "$token" | grep -q '"pools"' || {
+            echo "::error::live token route returned no pools"
+            exit 1
+          }
+          echo "LIVE: $url"
