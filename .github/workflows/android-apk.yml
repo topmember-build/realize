@@ -120,3 +120,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: out/*.apk
+          name: Realize ${{ github.ref_name }}
+          body: |
+            **Install:** download the APK below and open it on an Android phone (7.0+, arm64). Allow installs from this source when prompted.
+
+            **Connect:** the app opens on a labelled demo wallet so it is useful immediately. Tap **Connect** and approve in your wallet (Seeker, Phantom, Solflare, Backpack) to price your own balance. Arming an exit plan signs a memo and broadcasts nothing, so it costs no SOL.
+
+            **Data:** priced from CoinGecko's onchain API through a small proxy; the key never ships in this APK. Positions the pools cannot absorb are shown as unsold, never as money.
+
+            This is a preview build. The pricing is an estimate, not a quote.
+          generate_release_notes: true
