@@ -68,6 +68,6 @@ const styles = StyleSheet.create({
   primaryNeutral: { backgroundColor: C.surfaceAlt, borderColor: C.borderStrong, borderWidth: 1 },
   primaryText: { color: C.bg, fontSize: 15, fontWeight: '800', letterSpacing: 0.2 },
   section: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginTop: S.md },
-  sectionRight: { color: C.faint, fontSize: 11 },
-  sectionText: { color: C.faint, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  sectionRight: { color: C.faint, fontSize: 10, letterSpacing: 0.2 },
+  sectionText: { color: C.faint, fontSize: 10, fontWeight: '800', letterSpacing: 1.6 },
 })

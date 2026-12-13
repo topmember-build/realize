@@ -6,6 +6,11 @@ import { C, R, S, tabular } from './theme'
 /**
  * The one card that carries the argument: what the wallet says, and what you
  * could actually take out.
+ *
+ * Layout follows the dark fintech templates that price things plainly: one
+ * dominant number, tiny tracked-out labels, hairline rules instead of nested
+ * boxes, and a single accent colour that only the realizable value and the
+ * losses are allowed to use.
  */
 export function HeroCard({ summary, source }: { summary: PortfolioSummary; source: Portfolio['source'] }) {
   const ratio = summary.paperUsd > 0 ? Math.max(0, Math.min(1, summary.realUsd / summary.paperUsd)) : 0
@@ -13,18 +18,31 @@ export function HeroCard({ summary, source }: { summary: PortfolioSummary; sourc
 
   return (
     <View style={styles.card}>
+      {/* A wash instead of a gradient: one blurred accent circle costs no
+          dependency and cannot band on a cheap panel. */}
+      <View style={styles.wash} pointerEvents="none" />
+
       <View style={styles.row}>
         <Text style={styles.label}>THE WALLET SAYS</Text>
         {source !== 'live' ? (
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>DEMO DATA</Text>
+            <Text style={styles.badgeText}>DEMO</Text>
           </View>
         ) : null}
       </View>
       <Text style={styles.paper}>{usd(summary.paperUsd)}</Text>
 
-      <Text style={[styles.label, styles.realLabel]}>YOU COULD EXIT WITH</Text>
-      <Text style={styles.real}>{usd(summary.realUsd)}</Text>
+      <View style={styles.rule} />
+
+      <Text style={styles.label}>YOU COULD EXIT WITH</Text>
+      <View style={styles.realRow}>
+        <Text style={styles.real} numberOfLines={1} adjustsFontSizeToFit>
+          {usd(summary.realUsd)}
+        </Text>
+        <View style={styles.chip}>
+          <Text style={styles.chipText}>{pct(summary.gapPct)}</Text>
+        </View>
+      </View>
 
       <View style={styles.track}>
         <View style={[styles.fill, { width: `${Math.max(2, ratio * 100)}%` }]} />
@@ -38,8 +56,18 @@ export function HeroCard({ summary, source }: { summary: PortfolioSummary; sourc
 
       <View style={styles.footerRow}>
         <Metric label="Positions" value={String(summary.positionCount)} />
-        <Metric label="Overstated" value={String(summary.overstatedCount)} tone={summary.overstatedCount ? 'danger' : 'muted'} />
-        <Metric label="No exit at all" value={usd(summary.stuckUsd, 0)} tone={summary.stuckUsd > 0 ? 'danger' : 'muted'} />
+        <Divider />
+        <Metric
+          label="Overstated"
+          value={String(summary.overstatedCount)}
+          tone={summary.overstatedCount ? 'danger' : 'muted'}
+        />
+        <Divider />
+        <Metric
+          label="No exit at all"
+          value={usd(summary.stuckUsd, 0)}
+          tone={summary.stuckUsd > 0 ? 'danger' : 'muted'}
+        />
       </View>
     </View>
   )
@@ -54,6 +82,10 @@ function Metric({ label, value, tone = 'muted' }: { label: string; value: string
   )
 }
 
+function Divider() {
+  return <View style={styles.metricDivider} />
+}
+
 const styles = StyleSheet.create({
   badge: {
     backgroundColor: C.surfaceAlt,
@@ -63,14 +95,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: S.sm,
     paddingVertical: 3,
   },
-  badgeText: { color: C.muted, fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
+  badgeText: { color: C.muted, fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
   card: {
     backgroundColor: C.surface,
     borderColor: C.border,
-    borderRadius: R.lg,
+    borderRadius: 22,
     borderWidth: 1,
-    padding: S.lg,
+    overflow: 'hidden',
+    padding: 20,
   },
+  chip: {
+    backgroundColor: C.dangerDim,
+    borderColor: C.danger + '33',
+    borderRadius: R.pill,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  chipText: { color: C.danger, fontSize: 13, fontWeight: '800', ...tabular },
   fill: {
     backgroundColor: C.real,
     borderRadius: R.pill,
@@ -83,12 +125,10 @@ const styles = StyleSheet.create({
     borderTopColor: C.border,
     borderTopWidth: 1,
     flexDirection: 'row',
-    gap: S.md,
-    justifyContent: 'space-between',
-    marginTop: S.lg,
-    paddingTop: S.md,
+    marginTop: 20,
+    paddingTop: 14,
   },
-  label: { color: C.faint, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  label: { color: C.faint, fontSize: 10, fontWeight: '800', letterSpacing: 1.6 },
   marker: {
     backgroundColor: C.text,
     borderRadius: 2,
@@ -98,19 +138,29 @@ const styles = StyleSheet.create({
     width: 2,
   },
   metric: { flex: 1, gap: 2 },
-  metricLabel: { color: C.faint, fontSize: 11 },
-  metricValue: { color: C.muted, fontSize: 15, fontWeight: '700', ...tabular },
-  paper: { color: C.paper, fontSize: 26, fontWeight: '600', marginTop: 2, ...tabular },
-  real: { color: C.real, fontSize: 44, fontWeight: '800', letterSpacing: -1.2, ...tabular },
-  realLabel: { marginTop: S.md },
+  metricDivider: { backgroundColor: C.border, marginHorizontal: 10, width: 1 },
+  metricLabel: { color: C.faint, fontSize: 10, letterSpacing: 0.2 },
+  metricValue: { color: C.text, fontSize: 16, fontWeight: '700', ...tabular },
+  paper: { color: C.paper, fontSize: 30, fontWeight: '700', letterSpacing: -1, marginTop: 4, ...tabular },
+  real: { color: C.real, flexShrink: 1, fontSize: 54, fontWeight: '800', letterSpacing: -2.4, ...tabular },
+  realRow: { alignItems: 'center', flexDirection: 'row', gap: S.sm, marginTop: 2 },
   row: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  track: {
+  rule: { backgroundColor: C.border, height: 1, marginBottom: 14, marginTop: 16 },  track: {
     backgroundColor: C.surfaceAlt,
     borderRadius: R.pill,
     height: 6,
-    marginTop: S.md,
-    overflow: 'visible',
+    marginTop: 16,
   },
-  verdict: { color: C.muted, fontSize: 14, marginTop: S.md },
+  verdict: { color: C.muted, fontSize: 14, lineHeight: 20, marginTop: 14 },
   verdictStrong: { color: C.text, fontWeight: '700' },
+  wash: {
+    backgroundColor: C.real,
+    borderRadius: 999,
+    height: 280,
+    opacity: 0.06,
+    position: 'absolute',
+    right: -90,
+    top: -120,
+    width: 280,
+  },
 })

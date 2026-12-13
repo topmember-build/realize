@@ -1,9 +1,50 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { C, R, S } from '@/features/realize/theme'
 import { Attribution } from '@/features/realize/attribution'
+import { API_BASE } from '@/lib/realize/api'
+
+/**
+ * The proxy URL is baked into the APK, so when live data fails the first
+ * question is whether the phone can reach it at all. Answer that here, on the
+ * device, instead of asking someone to open a terminal.
+ */
+function ProxyCheck() {
+  const [state, setState] = useState<{ busy: boolean; ok?: boolean; text?: string }>({ busy: false })
+
+  async function check() {
+    setState({ busy: true })
+    const started = Date.now()
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 12000)
+    try {
+      const response = await fetch(`${API_BASE}/health`, { signal: controller.signal })
+      const body = (await response.json()) as { ok?: boolean; rpc?: string; coinGeckoKey?: boolean }
+      setState({
+        busy: false,
+        ok: response.ok && body.ok === true,
+        text: `${response.status} in ${Date.now() - started} ms · key ${body.coinGeckoKey ? 'set' : 'missing'} · rpc ${body.rpc ?? 'unknown'}`,
+      })
+    } catch (error) {
+      setState({ busy: false, ok: false, text: error instanceof Error ? error.message : String(error) })
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  return (
+    <View style={styles.box}>
+      <Text style={styles.boxTitle}>Is the proxy reachable?</Text>
+      <Text style={styles.boxBody}>{API_BASE}</Text>
+      <Pressable onPress={check} disabled={state.busy} accessibilityRole="button" accessibilityLabel="Check the proxy">
+        <Text style={styles.link}>{state.busy ? 'Checking…' : 'Check it now'}</Text>
+      </Pressable>
+      {state.text ? <Text style={[styles.boxBody, state.ok ? styles.good : styles.bad]}>{state.text}</Text> : null}
+    </View>
+  )
+}
 
 export default function AboutScreen() {
   const router = useRouter()
@@ -68,6 +109,8 @@ export default function AboutScreen() {
           </Text>
         </View>
 
+        <ProxyCheck />
+
         <Attribution />
       </ScrollView>
     </SafeAreaView>
@@ -75,8 +118,7 @@ export default function AboutScreen() {
 }
 
 const styles = StyleSheet.create({
-  back: { color: C.text, fontSize: 28, fontWeight: '700', height: 28, lineHeight: 28 },
-  body: { color: C.muted, fontSize: 14, lineHeight: 21 },
+  back: { color: C.text, fontSize: 28, fontWeight: '700', height: 28, lineHeight: 28 },  body: { color: C.muted, fontSize: 14, lineHeight: 21 },
   box: {
     backgroundColor: C.surface,
     borderColor: C.border,
@@ -89,6 +131,8 @@ const styles = StyleSheet.create({
   boxBody: { color: C.muted, fontSize: 12, lineHeight: 18 },
   boxTitle: { color: C.text, fontSize: 13, fontWeight: '800' },
   content: { gap: S.md, paddingBottom: S.xxl, paddingHorizontal: S.lg },
+  good: { color: C.real },
+  bad: { color: C.danger },
   h1: { color: C.text, fontSize: 26, fontWeight: '800', letterSpacing: -0.6, lineHeight: 32, marginTop: S.sm },
   h2: { color: C.text, fontSize: 14, fontWeight: '800', marginTop: S.md },
   link: { color: C.real, fontSize: 13, fontWeight: '700' },

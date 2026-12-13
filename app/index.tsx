@@ -31,8 +31,8 @@ export default function HomeScreen() {
             <Text style={styles.wordmark}>realize.</Text>
             <Text style={styles.tagline}>what your bags are actually worth</Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/about')} hitSlop={12}>
-            <Text style={styles.about}>?</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/about')} hitSlop={8} style={styles.method}>
+            <Text style={styles.methodText}>Method</Text>
           </Pressable>
         </View>
 
@@ -127,31 +127,19 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  about: {
-    borderColor: C.border,
-    borderRadius: 18,
-    borderWidth: 1,
-    color: C.muted,
-    fontSize: 15,
-    fontWeight: '700',
-    height: 36,
-    lineHeight: 34,
-    textAlign: 'center',
-    width: 36,
-  },
   connectBody: { color: C.muted, fontSize: 13, lineHeight: 19 },
   connectButton: { height: 48, marginTop: S.xs },
   connectCard: {
     backgroundColor: C.surface,
     borderColor: C.border,
-    borderRadius: R.lg,
+    borderRadius: 22,
     borderWidth: 1,
     gap: S.sm,
-    padding: S.lg,
+    padding: 20,
   },
-  connectHint: { color: C.faint, fontSize: 11 },
-  connectTitle: { color: C.text, fontSize: 16, fontWeight: '800' },
-  content: { gap: S.md, paddingBottom: S.xxl, paddingHorizontal: S.lg },
+  connectHint: { color: C.faint, fontSize: 11, lineHeight: 16 },
+  connectTitle: { color: C.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
+  content: { gap: S.md, paddingBottom: S.xxl, paddingHorizontal: 18 },
   disconnect: { color: C.faint, fontSize: 12, textDecorationLine: 'underline' },
   dot: { backgroundColor: C.real, borderRadius: 3, height: 6, width: 6 },
   emptyBody: { color: C.muted, fontSize: 13, lineHeight: 19 },
@@ -183,8 +171,17 @@ const styles = StyleSheet.create({
   list: { backgroundColor: C.surface, borderColor: C.border, borderRadius: R.lg, borderWidth: 1, paddingHorizontal: S.md },
   loading: { alignItems: 'center', gap: S.md, paddingVertical: S.xxl * 2 },
   loadingText: { color: C.muted, fontSize: 12 },
+  method: {
+    backgroundColor: C.surface,
+    borderColor: C.border,
+    borderRadius: R.pill,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  methodText: { color: C.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
   screen: { backgroundColor: C.bg, flex: 1 },
-  tagline: { color: C.faint, fontSize: 12, marginTop: 2 },
+  tagline: { color: C.faint, fontSize: 12, letterSpacing: 0.1, marginTop: 3 },
   walletPill: {
     alignItems: 'center',
     backgroundColor: C.surface,
@@ -208,5 +205,5 @@ const styles = StyleSheet.create({
     padding: S.md,
   },
   warnTitle: { color: C.danger, fontSize: 12, fontWeight: '800' },
-  wordmark: { color: C.text, fontSize: 26, fontWeight: '800', letterSpacing: -0.8 },
+  wordmark: { color: C.text, fontSize: 28, fontWeight: '800', letterSpacing: -1.1 },
 })
