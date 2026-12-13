@@ -11,7 +11,10 @@ export const API_BASE =
   process.env.EXPO_PUBLIC_REALIZE_API ??
   Platform.select({ android: 'http://10.0.2.2:8787', default: 'http://localhost:8787' })
 
-const TIMEOUT_MS = 7000
+// A cold portfolio prices up to 14 tokens against CoinGecko: 8-10 s on a good
+// day, 27 s from a Worker with an empty cache. Seven seconds looked safe on a
+// warm dev server and would have dropped every judge to the demo wallet.
+const TIMEOUT_MS = 30000
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController()

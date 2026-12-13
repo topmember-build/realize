@@ -6,7 +6,7 @@ import { getMintFacts, getTokenBalances } from './solana'
 
 /** How many positions we fully analyse per wallet. Keeps the demo under rate limits. */
 const MAX_ANALYSED = 14
-const TOKEN_TTL_SECONDS = 120
+const TOKEN_TTL_SECONDS = 600
 
 interface TokenDetailCache {
   pools: Pool[]
@@ -80,7 +80,9 @@ export async function buildPortfolio(env: Env, wallet: string): Promise<Portfoli
   )
 
   const tokens: TokenSnapshot[] = []
-  for (const group of chunk(priced, 5)) {
+  // One round instead of three: a cold portfolio took 27.5 s in chunks of 5,
+  // and the app waits on this before it can draw anything.
+  for (const group of chunk(priced, MAX_ANALYSED)) {
     const details = await Promise.all(
       group.map(async (entry) => {
         try {
