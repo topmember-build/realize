@@ -66,8 +66,8 @@ export default function HomeScreen() {
           <View style={styles.warnCard}>
             <Text style={styles.warnTitle}>Live data unavailable</Text>
             <Text style={styles.warnBody}>
-              {error}. Showing the demo wallet so you can still see the product. Start the proxy with `npm run dev` in
-              `server/`.
+              {error}. Showing the demo wallet so you can still see the product.
+              {__DEV__ ? ' Start the proxy with `npm run dev` in `server/`.' : ''}
             </Text>
           </View>
         ) : null}
