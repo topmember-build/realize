@@ -4,10 +4,10 @@ The video is won in the first 15 seconds and again at the slider. Everything els
 
 ## Before you record
 
-1. Emulator or Seeker with the **Fake Wallet** installed. It needs no SOL: arming signs a memo and broadcasts nothing.
-2. `cd server && npm run dev`, with `CG_KEY` in `.dev.vars`.
-3. `cd realize && npm run android` and leave the app on the portfolio screen in **demo mode**.
-4. Airplane-mode check: kill the proxy once and confirm the app degrades to the labelled demo instead of a blank screen. Then restart it.
+1. Install the **release APK** (it already points at the live proxy). No local server needed for the portfolio, the slider or the signals.
+2. A Seeker (or any Android phone) with a wallet that supports MWA — **Fake Wallet** is fine. It needs no SOL: arming signs a memo and broadcasts nothing.
+3. Airplane-mode check: turn Wi-Fi off, reload, and confirm the app falls back to the labelled demo instead of a blank screen.
+4. For the watcher shot, arm a plan whose target is already met, so the next cron tick fires it (see 1:45 below).
 
 ## Shot list
 
@@ -38,12 +38,18 @@ Connect with Seeker Connect / Fake Wallet. Go back to the token, tap **Arm exit 
 
 > "Arming signs the plan with your wallet - a memo, no funds move, nothing broadcast - and then the phone stops being the thing that watches the market."
 
-**1:45–2:15 — the push.**
-Fire the watcher. In the demo that is `npm run dev` in `server/`, which runs the same watcher callback as the deployed Worker every 30 seconds (`WATCH_INTERVAL_SECONDS`), then a `POST /v1/watch` with a target the position already meets. Notification lands:
+**1:45–2:15 — the watcher.**
+Android push needs Firebase credentials in the build, so on this APK the trigger shows on the token screen instead. Arm a plan that is already met, then cut to the phone showing `Triggered at HH:MM`. To arm one from a terminal:
 
-> "TRLLN exit opened — you can now exit for $412."
+```bash
+curl -s -X POST https://realize-proxy.topmemberdidit.workers.dev/v1/watch \
+  -H 'content-type: application/json' \
+  -d '{"wallet":"<the wallet you connected>","mint":"<mint>","symbol":"TRLLN","targetRealUsd":0.01,"amount":<amount>}'
+```
 
-Tap it. It deep-links straight to the token screen.
+The deployed cron runs every five minutes; the card polls every twenty seconds, so the line appears on its own. Cut the wait and caption it.
+
+> "The plan lives on the proxy, not on the phone. It re-prices the position every five minutes and tells me the moment the exit is worth taking. With Firebase configured the same event arrives as a notification."
 
 **2:15–2:40 — the honest backend.**
 Show `server/src/index.ts` for five seconds.
