@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -14,7 +14,7 @@ import { Attribution } from '@/features/realize/attribution'
 import { GhostButton, PrimaryButton, SectionLabel } from '@/features/realize/button'
 import { C, R, S, tabular } from '@/features/realize/theme'
 import { pct, shortAddress, usd } from '@/lib/realize/format'
-import { armAlert } from '@/lib/realize/api'
+import { armAlert, fetchWatches } from '@/lib/realize/api'
 import { fetchSellQuote } from '@/lib/realize/jupiter'
 import { exitScoreLabel } from '@/lib/realize/model'
 
@@ -25,6 +25,7 @@ export default function TokenScreen() {
   const { getExplorerUrl } = useNetwork()
   const { portfolio } = usePortfolio(account?.address)
   const [armed, setArmed] = useState<{ signature?: string; broadcast?: boolean; synced: boolean } | null>(null)
+  const [firedAt, setFiredAt] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   const position = useMemo(() => portfolio?.positions.find((p) => p.mint === mint), [portfolio, mint])
@@ -41,6 +42,27 @@ export default function TokenScreen() {
         decimals: position?.decimals ?? 6,
       }),
   })
+
+  // Push needs Firebase credentials at build time; a build without them can
+  // still show the trigger here. Ask the proxy whether this rule has fired.
+  useEffect(() => {
+    if (!armed?.synced || !wallet || firedAt) return
+    let cancelled = false
+    const poll = async () => {
+      try {
+        const rules = await fetchWatches(wallet)
+        const mine = rules.find((rule) => rule.mint === mint && rule.lastFiredAt)
+        if (mine?.lastFiredAt && !cancelled) setFiredAt(mine.lastFiredAt)
+      } catch {
+        // offline or proxy down: the next tick tries again
+      }
+    }
+    const timer = setInterval(poll, 20000)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
+  }, [armed?.synced, wallet, mint, firedAt])
 
   if (!position) {
     return (
@@ -187,8 +209,9 @@ export default function TokenScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Ping me when the exit opens</Text>
           <Text style={styles.cardBody}>
-            We keep watching this position in the background and notify you when it is actually worth at least{' '}
-            <Text style={styles.strong}>{usd(targetRealUsd)}</Text> for real.
+            We keep watching this position in the background and tell you when it is actually worth at least{' '}
+            <Text style={styles.strong}>{usd(targetRealUsd)}</Text> for real. With Firebase configured the alert
+            arrives as a notification; without it, this screen updates and the plan is still stored on the proxy.
           </Text>
           {armed ? (
             <View style={styles.armedBox}>
@@ -199,7 +222,11 @@ export default function TokenScreen() {
                     ? 'Signed and broadcast with your wallet. '
                     : 'Signed with your wallet. '
                   : 'Saved on this device only. '}
-                {armed.synced ? 'The watcher will push you when it triggers.' : 'Start the proxy to receive push alerts.'}
+                {armed.synced
+                  ? firedAt
+                    ? `Triggered at ${new Date(firedAt).toLocaleTimeString()} — the exit is above your target now.`
+                    : 'The watcher checks every five minutes; leave this screen open and it will update here.'
+                  : 'Start the proxy to arm the watcher.'}
               </Text>
               {armed.signature && armed.broadcast ? (
                 <Pressable onPress={() => Linking.openURL(getExplorerUrl(`tx/${armed.signature}`))}>

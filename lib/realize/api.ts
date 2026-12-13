@@ -98,3 +98,8 @@ export async function armAlert(input: {
 export async function registerPushToken(wallet: string, token: string): Promise<void> {
   await request('/v1/push/register', { method: 'POST', body: JSON.stringify({ wallet, token }) })
 }
+
+/** Rules the proxy holds for this wallet, including the last time one fired. */
+export async function fetchWatches(wallet: string): Promise<AlertRule[]> {
+  return request<AlertRule[]>(`/v1/watches?wallet=${encodeURIComponent(wallet)}`)
+}
