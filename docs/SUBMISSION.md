@@ -20,6 +20,24 @@ Mapped one-to-one to the listing's requirements. Nothing here is optional.
 - [x] README with setup steps, `.env.example`, "How CoinGecko API is used", "How Solana Mobile is used".
 - [ ] 2–4 screenshots or GIFs in `docs/screenshots/`, and the demo video link in the README — both need a phone, neither has been rendered yet.
 
+## Verified against the live deployment (not a local shim)
+
+Everything below was run against `https://realize-proxy.topmemberdidit.workers.dev` on 2026-12-13.
+
+- `GET /health` → `{ok:true, coinGeckoKey:true, kv:true, rpc:"mainnet.helius-rpc.com"}`.
+- `GET /v1/token/BONK` → live price and six indexed pools.
+- `GET /v1/portfolio?wallet=<a real whale>` → **$88,707,814 on paper, $6,497,098 realizable (−92.7%)**, 14 balances, 14 priced tokens, every one with pools. Reproduce with `npm run check:live -- <wallet>` in `server/`.
+- `POST /v1/watch` then the **production cron** (`*/5 * * * *`) fired it: `lastFiredAt` appeared in KV about three minutes later. The watcher is not a local-only feature.
+- The deployed APK's JS bundle contains the proxy URL and no CoinGecko credential (`scripts/verify-apk.ps1`, `Gate the APK` in CI).
+
+Three production-only bugs were found this way and fixed: KV rejected a 45-second cache TTL (every portfolio request 502'd), the public Solana RPC refuses data-centre IPs (every wallet read as empty), and a cold portfolio took 27.5 s while the app gave up at 7 s.
+
+## Not yet verified, and it is in the README as such
+
+- Nothing has been rendered on a physical device or emulator: no device here, and this machine cannot run one (no virtualisation).
+- The wallet flow is therefore unproven end to end: connect → drag → arm → signature. It is implemented (`components/seeker-wallet-provider.tsx`, `app/token/[mint].tsx`) and typechecks, nothing more.
+- No screenshots, no demo video yet.
+
 ## The demo build, verified on a clean device
 
 1. Fresh emulator with **Fake Wallet** installed and funded.

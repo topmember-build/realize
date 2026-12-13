@@ -13,7 +13,10 @@ export function usePortfolio(address?: string) {
     queryKey: ['portfolio', address ?? 'demo'],
     queryFn: () => (address ? fetchPortfolio(address) : Promise.resolve(demoPortfolio())),
     staleTime: 45_000,
-    retry: 1,
+    // No retry: a cold portfolio can take ten seconds on the Worker, and a
+    // second attempt would leave the reader staring at a spinner for half a
+    // minute. Pull to refresh is one gesture.
+    retry: 0,
   })
 
   const portfolio: Portfolio | undefined = useMemo(() => {

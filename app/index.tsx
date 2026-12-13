@@ -75,7 +75,7 @@ export default function HomeScreen() {
         {isLoading || !portfolio ? (
           <View style={styles.loading}>
             <ActivityIndicator color={C.real} />
-            <Text style={styles.loadingText}>Reading liquidity…</Text>
+            <Text style={styles.loadingText}>Pricing every pool CoinGecko indexes…</Text>
           </View>
         ) : (
           <>
