@@ -30,9 +30,9 @@ Free, open to new accounts, and it supplies the KV store and the 5-minute cron t
 3. Add the repository secrets (Settings → Secrets and variables → Actions):
    - `CLOUDFLARE_API_TOKEN` — the token from step 2
    - `CG_KEY` — the CoinGecko Analyst key
-   - `SOLANA_RPC_URL` — a Helius/QuickNode endpoint. The public RPC rejects data-centre IPs, so without this every wallet reads as empty.
    - `CLOUDFLARE_ACCOUNT_ID` — optional: resolved from the token when omitted
-4. Actions → **Deploy API** → **Run workflow**. It prints `LIVE: https://realize-proxy.<subdomain>.workers.dev`.
+4. Set the Solana RPC **once, in Cloudflare, not in GitHub** (Worker → Settings → Variables and Secrets → Add → Secret, name `SOLANA_RPC_URL`, value a Helius/QuickNode endpoint with its key). The public RPC rejects data-centre IPs, so without it every wallet reads as empty. A deploy never touches existing secrets, so it survives every run of the workflow; keeping it out of CI means no workflow on this repo can read it out.
+5. Actions → **Deploy API** → **Run workflow**. It prints `LIVE: https://realize-proxy.<subdomain>.workers.dev`, and fails if `/health` reports `rpc: public-default`, which is how you know step 4 was skipped.
 
 If the first run stops with "workers.dev subdomain", open Workers & Pages once in the dashboard, choose a subdomain, and re-run.
 

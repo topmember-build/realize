@@ -156,6 +156,8 @@ npm run android           # or: npx expo run:android
 
 A working proxy is already deployed: **`https://realize-proxy.topmemberdidit.workers.dev`** (the bare URL lists the routes; `/health` reports `{ok, coinGeckoKey, kv, rpc}`). Point a build at your own with `REALIZE_API_URL`.
 
+The proxy needs one secret that is **not** in this repository and not in CI: `SOLANA_RPC_URL`, set once in the Cloudflare dashboard (Worker → Settings → Variables and Secrets). Runbook: `server/README.md`.
+
 The app ships with a labelled demo wallet, so a build is useful before the proxy is deployed. The fastest path is CI — the runner already has the Android SDK, NDK and CMake:
 
 1. Push the repo to GitHub.

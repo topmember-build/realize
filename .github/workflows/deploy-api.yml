@@ -198,18 +198,12 @@ jobs:
           fi
           printf '%s' "$CG_KEY" | npx wrangler secret put CG_KEY
 
-      # The public Solana RPC rejects data-centre IPs, so balances come back
-      # empty from a Worker and every wallet looks broke. Use a real endpoint.
-      - name: Push the Solana RPC as a Worker secret
-        env:
-          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
-        run: |
-          set -uo pipefail
-          if [ -z "${SOLANA_RPC_URL:-}" ]; then
-            echo "::warning::SOLANA_RPC_URL is not set; the Worker will use the public RPC, which Workers cannot reach. Add it as a repository secret."
-            exit 0
-          fi
-          printf '%s' "$SOLANA_RPC_URL" | npx wrangler secret put SOLANA_RPC_URL
+      # The Solana RPC secret is deliberately NOT pushed from here. It is set
+      # once, by hand, in the Cloudflare dashboard (Worker -> Settings ->
+      # Variables and Secrets). A deploy does not touch existing secrets, so it
+      # survives every run of this workflow. Keeping it out of GitHub means the
+      # only copy in CI-capable hands is the one you can see; anyone who can
+      # push a workflow to this repo cannot read it out.
 
       # Deploying is not the same as working. Require a key and real pools.
       - name: Verify the live API
@@ -234,7 +228,7 @@ jobs:
           echo "$body" | grep -q '"coinGeckoKey":true' || {
             echo "::error::$WORKER_URL/health is not live with a CoinGecko key"; exit 1; }
           if [ -z "$ready" ]; then
-            echo "::error::the Worker has no SOLANA_RPC_URL secret, so it cannot read any wallet's balances"
+            echo "::error::the Worker has no SOLANA_RPC_URL, so it cannot read any wallet's balances. Set it once in the Cloudflare dashboard: Worker -> Settings -> Variables and Secrets -> Add -> Secret, name SOLANA_RPC_URL, value your RPC endpoint with its key."
             exit 1
           fi
           token=$(curl -fsS --max-time 30 "$WORKER_URL/v1/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263")
