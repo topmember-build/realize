@@ -60,6 +60,15 @@ Everything lives in [`lib/realize/model.ts`](lib/realize/model.ts) as pure funct
 
 **This is an estimate, not a quote.** The README, the UI and the About screen all say so.
 
+### Check it against a real wallet
+
+```bash
+cd server
+npm run check:live -- 51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j
+```
+
+That runs token lookup, balances, pools and the exit model against live CoinGecko and Solana RPC. The wallet above reports **$88,707,814 on paper, $6,497,098 realizable (−92.7%)** — its 9.3T BONK is $17.75M on paper and **$136k** if sold into the deepest BONK pools CoinGecko indexes. Same code path the app uses; no mocks.
+
 ## How the CoinGecko API is used
 
 The data is the product: without pools there is no exit price.

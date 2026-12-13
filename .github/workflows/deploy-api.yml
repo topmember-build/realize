@@ -216,17 +216,27 @@ jobs:
         run: |
           set -euo pipefail
           echo "checking $WORKER_URL"
+          # A secret takes a few seconds to reach the running version, so poll
+          # for both the key and the RPC rather than reading /health once.
           body=""
-          for attempt in 1 2 3 4 5 6; do
-            body=$(curl -fsS --max-time 20 "$WORKER_URL/health" 2>/dev/null) && \
-              echo "$body" | grep -q '"coinGeckoKey":true' && break
+          ready=""
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            body=$(curl -fsS --max-time 20 "$WORKER_URL/health" 2>/dev/null || true)
+            if echo "$body" | grep -q '"coinGeckoKey":true' \
+              && ! echo "$body" | grep -q '"rpc":"public-default"'; then
+              ready=yes
+              break
+            fi
             echo "attempt $attempt: not ready ($body)"
-            sleep 10
+            sleep 6
           done
+          echo "$body"
           echo "$body" | grep -q '"coinGeckoKey":true' || {
             echo "::error::$WORKER_URL/health is not live with a CoinGecko key"; exit 1; }
-          echo "$body" | grep -q '"rpc":"public-default"' && {
-            echo "::error::the Worker has no SOLANA_RPC_URL secret, so it cannot read balances"; exit 1; } || true
+          if [ -z "$ready" ]; then
+            echo "::error::the Worker has no SOLANA_RPC_URL secret, so it cannot read any wallet's balances"
+            exit 1
+          fi
           token=$(curl -fsS --max-time 30 "$WORKER_URL/v1/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263")
           echo "$token" | head -c 240; echo
           echo "$token" | grep -q '"pools"' || { echo "::error::live token route returned no pools"; exit 1; }
