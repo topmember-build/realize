@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { buildToken } from '../src/portfolio'
-import { realizePosition } from '../../lib/realize/model'
+import { buildPortfolio, buildToken } from '../src/portfolio'
+import { realizePortfolio, realizePosition } from '../../lib/realize/model'
 import type { Env } from '../src/env'
 
 for (const line of readFileSync('.dev.vars', 'utf8').split(/\r?\n/)) {
@@ -49,3 +49,28 @@ console.log('position:', {
   exitScore: position.exitScore,
   signals: position.signals.map((s) => s.id),
 })
+
+// `npm run check:live -- <wallet>`: the whole portfolio path on real data,
+// through the same RPC the Worker uses.
+const wallet = process.argv[2]
+if (wallet) {
+  const payload = await buildPortfolio(env, wallet)
+  const portfolio = realizePortfolio(payload, 'live')
+  console.log('portfolio:', {
+    wallet,
+    balances: payload.balances.length,
+    priced: payload.tokens.length,
+    withPools: payload.tokens.filter((t) => t.pools.length).length,
+    paperUsd: Math.round(portfolio.summary.paperUsd),
+    realUsd: Math.round(portfolio.summary.realUsd),
+    gapPct: (portfolio.summary.gapPct * 100).toFixed(1) + '%',
+    stuckUsd: Math.round(portfolio.summary.stuckUsd),
+  })
+  for (const p of portfolio.positions.slice(0, 6)) {
+    console.log(
+      `  ${p.symbol.padEnd(10)} paper ${Math.round(p.paperUsd).toString().padStart(9)}  real ${Math.round(p.realUsd)
+        .toString()
+        .padStart(9)}  ${(p.gapPct * 100).toFixed(0)}%`,
+    )
+  }
+}
