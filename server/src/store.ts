@@ -40,5 +40,11 @@ export async function getCached<T>(env: Env, key: string): Promise<T | undefined
 
 export async function putCached(env: Env, key: string, value: unknown, ttlSeconds: number): Promise<void> {
   if (!env.WATCH) return
-  await env.WATCH.put(key, JSON.stringify(value), { expirationTtl: ttlSeconds })
+  // Cloudflare KV rejects an expirationTtl below 60 seconds outright, and a
+  // failed cache write must never fail the response it was caching.
+  try {
+    await env.WATCH.put(key, JSON.stringify(value), { expirationTtl: Math.max(60, ttlSeconds) })
+  } catch (error) {
+    console.warn(`cache write failed for ${key}`, error)
+  }
 }

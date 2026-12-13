@@ -15,10 +15,10 @@ Mapped one-to-one to the listing's requirements. Nothing here is optional.
 ## Deliverables
 
 - [x] Public GitHub repo: https://github.com/topmember-build/realize
-- [ ] APK on a GitHub Release, linked from the README.
+- [x] APK on a GitHub Release, linked from the README: https://github.com/topmember-build/realize/releases/tag/v1.0.0 (`realize-d7f88f7.apk`, 79.4 MB).
 - [ ] Demo video, ≤3 minutes, public link, shows the wallet flow. Script: `docs/DEMO.md`.
-- [ ] README with setup steps, `.env.example`, "How CoinGecko API is used", "How Solana Mobile is used", 2–4 screenshots or GIFs.
-- [ ] `docs/screenshots/` filled (portfolio, slider, signals, armed).
+- [x] README with setup steps, `.env.example`, "How CoinGecko API is used", "How Solana Mobile is used".
+- [ ] 2–4 screenshots or GIFs in `docs/screenshots/`, and the demo video link in the README — both need a phone, neither has been rendered yet.
 
 ## The demo build, verified on a clean device
 

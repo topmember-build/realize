@@ -5,7 +5,7 @@ import { usd } from '../../lib/realize/format'
 import { sellProceeds } from '../../lib/realize/model'
 import { buildPortfolio, buildToken } from './portfolio'
 import { sendPush } from './push'
-import { addPushToken, addWatch, getCached, listPushTokens, listWatches, saveWatches } from './store'
+import { addPushToken, addWatch, getCached, listPushTokens, listWatches, putCached, saveWatches } from './store'
 import type { Env } from './env'
 
 /**
@@ -39,7 +39,8 @@ app.get('/v1/portfolio', async (c) => {
     const cached = await getCached<Awaited<ReturnType<typeof buildPortfolio>>>(c.env, cacheKey)
     if (cached) return c.json(cached)
     const payload = await buildPortfolio(c.env, wallet)
-    await c.env.WATCH?.put(cacheKey, JSON.stringify(payload), { expirationTtl: 45 })
+    // 90 s: the app's staleTime is 45 s, and KV refuses anything under 60 s.
+    await putCached(c.env, cacheKey, payload, 90)
     return c.json(payload)
   } catch (error) {
     console.error('portfolio failed', error)
@@ -135,7 +136,7 @@ export async function runWatcher(env: Env): Promise<void> {
         const tokens = await listPushTokens(env, rule.wallet)
         await sendPush(env, tokens, {
           title: `${rule.symbol} exit opened`,
-          body: `You can now exit for ${usd(realizable)} — your plan triggered at ${usd(rule.targetRealUsd ?? 0)}.`,
+          body: `You can now exit for ${usd(realizable)} â€” your plan triggered at ${usd(rule.targetRealUsd ?? 0)}.`,
           data: { mint: rule.mint, url: `realize://token/${rule.mint}` },
         })
         rule.lastFiredAt = new Date().toISOString()

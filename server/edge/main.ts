@@ -21,7 +21,9 @@ const WATCH: KVStore = {
     return entry.value ?? null
   },
   async put(key, value, options) {
-    const expireIn = options?.expirationTtl ? Math.max(30, options.expirationTtl) * 1000 : undefined
+    // Cloudflare KV's floor is 60 s. The shim used to allow 30, which let a TTL
+    // that 502s every portfolio request in production pass locally.
+    const expireIn = options?.expirationTtl ? Math.max(60, options.expirationTtl) * 1000 : undefined
     await kv.set([key], JSON.parse(value), expireIn ? { expireIn } : {})
   },
 }

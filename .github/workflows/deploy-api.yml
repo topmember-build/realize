@@ -211,5 +211,28 @@ jobs:
           token=$(curl -fsS --max-time 30 "$WORKER_URL/v1/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263")
           echo "$token" | head -c 240; echo
           echo "$token" | grep -q '"pools"' || { echo "::error::live token route returned no pools"; exit 1; }
+
+          # The portfolio route writes to KV, and KV has its own rules: an
+          # expirationTtl under 60 s is rejected outright, which surfaced only
+          # here as a 502 on every connected wallet. A whale holds enough tokens
+          # to exercise the whole path: balances, pricing, risk, pools.
+          wallet=${PORTFOLIO_WALLET:-51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j}
+          code=$(curl -sS --max-time 90 -o portfolio.json -w '%{http_code}' \
+            "$WORKER_URL/v1/portfolio?wallet=$wallet")
+          echo "GET /v1/portfolio -> HTTP $code ($(stat -c%s portfolio.json) bytes)"
+          if [ "$code" != "200" ]; then
+            head -c 400 portfolio.json; echo
+            echo "::error::the portfolio route is broken; the app would fall back to demo data"
+            exit 1
+          fi
+          node -e '
+            const body = JSON.parse(require("fs").readFileSync("portfolio.json", "utf8"))
+            if (!Array.isArray(body.balances)) { console.error("no balances array"); process.exit(1) }
+            if (!Array.isArray(body.tokens)) { console.error("no tokens array"); process.exit(1) }
+            const live = body.tokens.filter((t) => Number(t.pools) > 0).length
+            console.log(`balances: ${body.balances.length}, priced tokens: ${body.tokens.length}, with pools: ${live}`)
+            console.log(`paper: $${body.paperUsd}, real: $${body.realUsd}`)
+            if (!body.tokens.length) { console.error("wallet priced no tokens"); process.exit(2) }
+          '
           echo "LIVE: $WORKER_URL"
           echo "Set the repository variable REALIZE_API_URL to this URL."

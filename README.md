@@ -8,6 +8,10 @@ Realize is a native Android app for Seeker that prices a **full exit** — not a
 
 Track: **Long Tail — Seeker Mobile Apps with CoinGecko Data** (Solana Mobile).
 
+**[Download the APK](https://github.com/topmember-build/realize/releases/latest)** · Android 7.0+ · arm64 · opens on the demo wallet, connect Seeker / Phantom / Solflare to price your own.
+
+Live pricing proxy: `https://realize-proxy.topmemberdidit.workers.dev` (`/health` → `{ok, coinGeckoKey, kv}`).
+
 ---
 
 ## The problem
