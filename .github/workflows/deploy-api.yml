@@ -172,6 +172,21 @@ jobs:
           sed -i "s/REPLACE_WITH_KV_NAMESPACE_ID/$id/" wrangler.toml
           echo "KV namespace: $id"
 
+      - name: Deploy
+        run: |
+          set -euo pipefail
+          npx wrangler deploy 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1 || true)
+          if [ -z "$url" ]; then
+            echo "::error::deploy did not report a workers.dev URL (see the log above)"
+            exit 1
+          fi
+          echo "WORKER_URL=$url" >> "$GITHUB_ENV"
+
+      # Secrets after the deploy, not before: Cloudflare refuses to create a
+      # secret whose name is still bound as a plain var in the running version
+      # (error 10053). Deploying first drops the var binding, and a secret takes
+      # effect on the live Worker immediately without another deploy.
       - name: Push the CoinGecko key as a Worker secret
         env:
           CG_KEY: ${{ secrets.CG_KEY }}
@@ -196,17 +211,6 @@ jobs:
           fi
           printf '%s' "$SOLANA_RPC_URL" | npx wrangler secret put SOLANA_RPC_URL
 
-      - name: Deploy
-        run: |
-          set -euo pipefail
-          npx wrangler deploy 2>&1 | tee deploy.log
-          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1 || true)
-          if [ -z "$url" ]; then
-            echo "::error::deploy did not report a workers.dev URL (see the log above)"
-            exit 1
-          fi
-          echo "WORKER_URL=$url" >> "$GITHUB_ENV"
-
       # Deploying is not the same as working. Require a key and real pools.
       - name: Verify the live API
         run: |
@@ -221,6 +225,8 @@ jobs:
           done
           echo "$body" | grep -q '"coinGeckoKey":true' || {
             echo "::error::$WORKER_URL/health is not live with a CoinGecko key"; exit 1; }
+          echo "$body" | grep -q '"rpc":"public-default"' && {
+            echo "::error::the Worker has no SOLANA_RPC_URL secret, so it cannot read balances"; exit 1; } || true
           token=$(curl -fsS --max-time 30 "$WORKER_URL/v1/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263")
           echo "$token" | head -c 240; echo
           echo "$token" | grep -q '"pools"' || { echo "::error::live token route returned no pools"; exit 1; }
