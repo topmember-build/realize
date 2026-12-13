@@ -15,7 +15,7 @@ Mapped one-to-one to the listing's requirements. Nothing here is optional.
 ## Deliverables
 
 - [x] Public GitHub repo: https://github.com/topmember-build/realize
-- [x] APK on a GitHub Release, linked from the README: https://github.com/topmember-build/realize/releases/tag/v1.0.0 (`realize-d7f88f7.apk`, 79.4 MB).
+- [x] APK on a GitHub Release, linked from the README: https://github.com/topmember-build/realize/releases/tag/v1.0.1 (`realize-e7b8baa.apk`, 79.4 MB). Gates re-run on the artifact itself: package `com.realize.mobile`, targetSdk 36, arm64-v8a + x86_64, v2 signature, bundle contains the live proxy URL and this version's copy, no credential in the bundle.
 - [ ] Demo video, ≤3 minutes, public link, shows the wallet flow. Script: `docs/DEMO.md`.
 - [x] README with setup steps, `.env.example`, "How CoinGecko API is used", "How Solana Mobile is used".
 - [ ] 2–4 screenshots or GIFs in `docs/screenshots/`, and the demo video link in the README — both need a phone, neither has been rendered yet.
