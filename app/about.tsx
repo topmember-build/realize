@@ -2,9 +2,25 @@ import React, { useState } from 'react'
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { C, R, S } from '@/features/realize/theme'
+import { C, R, S, tabular } from '@/features/realize/theme'
 import { Attribution } from '@/features/realize/attribution'
 import { API_BASE } from '@/lib/realize/api'
+
+/**
+ * Numbered steps instead of a paragraph. The templates that explain money well
+ * all do this: three short claims, read in one pass, no paragraph to decode.
+ */
+function Step({ index, title, body }: { index: string; title: string; body: string }) {
+  return (
+    <View style={styles.step}>
+      <Text style={styles.stepIndex}>{index}</Text>
+      <View style={styles.stepBody}>
+        <Text style={styles.stepTitle}>{title}</Text>
+        <Text style={styles.stepText}>{body}</Text>
+      </View>
+    </View>
+  )
+}
 
 /**
  * The proxy URL is baked into the APK, so when live data fails the first
@@ -68,14 +84,26 @@ export default function AboutScreen() {
         </Text>
 
         <Text style={styles.h2}>The method</Text>
+        <View style={styles.steps}>
+          <Step
+            index="1"
+            title="Your balance, at the CoinGecko price"
+            body="That is the number every wallet already shows you. Call it paper value."
+          />
+          <Step
+            index="2"
+            title="Every Solana pool we can see, deepest first"
+            body="Each sale moves the price against you. We walk the pools in order, not just the one on the chart."
+          />
+          <Step
+            index="3"
+            title="What is left after slippage and fees"
+            body="A constant-product sell through each pool, minus its fee. That total is the realizable value."
+          />
+        </View>
         <Text style={styles.body}>
-          We take your balance, the CoinGecko price, and every Solana pool CoinGecko indexes for that token. Then we sell
-          your position into those pools deepest-first using the constant product formula, subtract the pool fee, and
-          report what comes out. The slider shows the same maths at every size.
-        </Text>
-        <Text style={styles.body}>
-          We cap a sale at 99.9% of the deepest pool base reserve, because draining a pool is not a real exit. Anything the pools
-          cannot absorb is reported as unsold, not as money.
+          We cap a sale at 99.9% of the deepest pool base reserve, because draining a pool is not a real exit. Anything
+          the pools cannot absorb is reported as unsold, not as money. The slider shows the same maths at every size.
         </Text>
 
         <Text style={styles.h2}>What this is not</Text>
@@ -137,6 +165,12 @@ const styles = StyleSheet.create({
   h2: { color: C.text, fontSize: 14, fontWeight: '800', marginTop: S.md },
   link: { color: C.real, fontSize: 13, fontWeight: '700' },
   screen: { backgroundColor: C.bg, flex: 1 },
+  step: { flexDirection: 'row', gap: S.md },
+  stepBody: { flex: 1, gap: 2 },
+  stepIndex: { color: C.real, fontSize: 13, fontWeight: '800', paddingTop: 1, width: 14, ...tabular },
+  stepText: { color: C.muted, fontSize: 13, lineHeight: 19 },
+  stepTitle: { color: C.text, fontSize: 14, fontWeight: '700' },
+  steps: { gap: S.md },
   topBar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', paddingVertical: S.sm },
   topTitle: { color: C.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.6 },
 })
