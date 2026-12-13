@@ -32,6 +32,26 @@ function rpcHost(url?: string): string {
   }
 }
 
+/**
+ * The bare URL is the first thing anyone pastes into a browser. Without a route
+ * here Hono answers with a plain-text 404, which reads like the deployment is
+ * down. Say what this is and where the real routes are instead.
+ */
+app.get('/', (c) =>
+  c.json({
+    service: 'Realize exit-value proxy',
+    what: 'Prices a full exit from Solana long-tail tokens: constant-product sells into every pool CoinGecko indexes, deepest first, fee-adjusted.',
+    try: [
+      '/health',
+      '/v1/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
+      '/v1/portfolio?wallet=51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j',
+    ],
+    app: 'https://github.com/topmember-build/realize',
+    data: 'CoinGecko Onchain API (pro-api.coingecko.com), balances via Solana RPC',
+    note: 'Estimates, not quotes. No CoinGecko credential is shipped in the app; it lives only on this Worker.',
+  }),
+)
+
 app.get('/health', (c) =>
   c.json({
     ok: true,
@@ -160,3 +180,15 @@ export async function runWatcher(env: Env): Promise<void> {
 
   if (mutated) await saveWatches(env, rules)
 }
+
+/** Unknown paths get a JSON hint, not a bare "404 Not Found" page. */
+app.notFound((c) =>
+  c.json(
+    {
+      error: 'no such route',
+      path: new URL(c.req.url).pathname,
+      see: ['/', '/health', '/v1/token/:mint', '/v1/portfolio?wallet=<address>'],
+    },
+    404,
+  ),
+)
