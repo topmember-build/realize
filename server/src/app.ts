@@ -22,11 +22,22 @@ app.use('*', cors({ origin: '*', allowMethods: ['GET', 'POST', 'OPTIONS'] }))
 const isAddress = (value: unknown): value is string =>
   typeof value === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value)
 
+/** Host only: an RPC URL often carries its key in the query string. */
+function rpcHost(url?: string): string {
+  if (!url) return 'public-default'
+  try {
+    return new URL(url).host
+  } catch {
+    return 'invalid-url'
+  }
+}
+
 app.get('/health', (c) =>
   c.json({
     ok: true,
     coinGeckoKey: Boolean(c.env.CG_KEY),
     kv: Boolean(c.env.WATCH),
+    rpc: rpcHost(c.env.SOLANA_RPC_URL),
     time: new Date().toISOString(),
   }),
 )

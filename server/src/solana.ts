@@ -51,8 +51,10 @@ interface ParsedTokenAccount {
 /** All SPL balances for an owner, including Token-2022. */
 export async function getTokenBalances(env: Env, owner: string): Promise<Balance[]> {
   const balances = new Map<string, Balance>()
+  const programs = [TOKEN_PROGRAM, TOKEN_2022_PROGRAM]
+  const failures: string[] = []
 
-  for (const programId of [TOKEN_PROGRAM, TOKEN_2022_PROGRAM]) {
+  for (const programId of programs) {
     try {
       const result = await rpc<{ value: ParsedTokenAccount[] }>(env, 'getTokenAccountsByOwner', [
         owner,
@@ -78,8 +80,17 @@ export async function getTokenBalances(env: Env, owner: string): Promise<Balance
         })
       }
     } catch (error) {
-      console.warn(`balance read failed for ${programId}`, error)
+      const message = error instanceof Error ? error.message : String(error)
+      failures.push(message)
+      console.warn(`balance read failed for ${programId}: ${message}`)
     }
+  }
+
+  // An empty wallet answers with zero accounts and no error. If every call
+  // failed instead, reporting "nothing in this wallet" would be a lie: the
+  // public RPC rejects data-centre IPs, which is how this failed in production.
+  if (!balances.size && failures.length === programs.length) {
+    throw new Error(`Solana RPC unavailable (${failures[0]})`)
   }
 
   return [...balances.values()]

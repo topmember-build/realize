@@ -21,7 +21,10 @@ CG_BASE = "https://pro-api.coingecko.com/api/v3"
 CG_KEY_HEADER = "x-cg-pro-api-key"
 SOLANA_RPC_URL = "https://api.mainnet-beta.solana.com"
 
-# Secrets (set with `npx wrangler secret put CG_KEY`):
-#   CG_KEY        CoinGecko API key. Never ships in the app.
-#   PUSH_SECRET   Optional shared secret for /v1/push/register.
-#   EXPO_PUSH_URL Defaults to https://exp.host/--/api/v2/push/send
+# Secrets (set with `npx wrangler secret put NAME`):
+#   CG_KEY          CoinGecko API key. Never ships in the app.
+#   SOLANA_RPC_URL  RPC endpoint with a key in it. Overrides SOLANA_RPC_URL
+#                   below. The public endpoint rejects data-centre IPs, so
+#                   without this a Worker reads every wallet as empty.
+#   PUSH_SECRET     Optional shared secret for /v1/push/register.
+#   EXPO_PUSH_URL   Defaults to https://exp.host/--/api/v2/push/send

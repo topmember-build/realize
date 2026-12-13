@@ -27,10 +27,11 @@ Free, open to new accounts, and it supplies the KV store and the 5-minute cron t
 
 1. Create a free account at https://dash.cloudflare.com/sign-up.
 2. My Profile → **API Tokens** → **Create Token** → **Edit Cloudflare Workers**.
-3. Add three repository secrets (Settings → Secrets and variables → Actions):
+3. Add the repository secrets (Settings → Secrets and variables → Actions):
    - `CLOUDFLARE_API_TOKEN` — the token from step 2
-   - `CLOUDFLARE_ACCOUNT_ID` — Workers & Pages overview, right column
    - `CG_KEY` — the CoinGecko Analyst key
+   - `SOLANA_RPC_URL` — a Helius/QuickNode endpoint. The public RPC rejects data-centre IPs, so without this every wallet reads as empty.
+   - `CLOUDFLARE_ACCOUNT_ID` — optional: resolved from the token when omitted
 4. Actions → **Deploy API** → **Run workflow**. It prints `LIVE: https://realize-proxy.<subdomain>.workers.dev`.
 
 If the first run stops with "workers.dev subdomain", open Workers & Pages once in the dashboard, choose a subdomain, and re-run.
@@ -41,6 +42,7 @@ By hand instead:
 npx wrangler login
 npx wrangler kv namespace create realize-watch   # paste the id into wrangler.toml
 npx wrangler secret put CG_KEY
+npx wrangler secret put SOLANA_RPC_URL
 npx wrangler deploy
 ```
 

@@ -183,6 +183,19 @@ jobs:
           fi
           printf '%s' "$CG_KEY" | npx wrangler secret put CG_KEY
 
+      # The public Solana RPC rejects data-centre IPs, so balances come back
+      # empty from a Worker and every wallet looks broke. Use a real endpoint.
+      - name: Push the Solana RPC as a Worker secret
+        env:
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
+        run: |
+          set -uo pipefail
+          if [ -z "${SOLANA_RPC_URL:-}" ]; then
+            echo "::warning::SOLANA_RPC_URL is not set; the Worker will use the public RPC, which Workers cannot reach. Add it as a repository secret."
+            exit 0
+          fi
+          printf '%s' "$SOLANA_RPC_URL" | npx wrangler secret put SOLANA_RPC_URL
+
       - name: Deploy
         run: |
           set -euo pipefail
@@ -227,12 +240,15 @@ jobs:
           fi
           node -e '
             const body = JSON.parse(require("fs").readFileSync("portfolio.json", "utf8"))
-            if (!Array.isArray(body.balances)) { console.error("no balances array"); process.exit(1) }
-            if (!Array.isArray(body.tokens)) { console.error("no tokens array"); process.exit(1) }
+            if (!Array.isArray(body.balances) || !Array.isArray(body.tokens)) {
+              console.error("payload is missing balances or tokens"); process.exit(1)
+            }
             const live = body.tokens.filter((t) => Number(t.pools) > 0).length
             console.log(`balances: ${body.balances.length}, priced tokens: ${body.tokens.length}, with pools: ${live}`)
-            console.log(`paper: $${body.paperUsd}, real: $${body.realUsd}`)
-            if (!body.tokens.length) { console.error("wallet priced no tokens"); process.exit(2) }
+            if (!body.balances.length) {
+              console.error("no balances: the balance read is failing, so a judge would see an empty wallet")
+              process.exit(2)
+            }
           '
           echo "LIVE: $WORKER_URL"
           echo "Set the repository variable REALIZE_API_URL to this URL."

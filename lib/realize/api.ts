@@ -39,7 +39,11 @@ export interface PortfolioResult {
 export async function fetchPortfolio(wallet: string): Promise<PortfolioResult> {
   try {
     const payload = await request<PortfolioPayload>(`/v1/portfolio?wallet=${encodeURIComponent(wallet)}`)
-    if (!payload.balances?.length) throw new Error('no token balances')
+    // An empty wallet is a real answer, not a failure: the screen says nothing
+    // here can be priced. Only a malformed payload falls back to the demo.
+    if (!Array.isArray(payload?.balances) || !Array.isArray(payload?.tokens)) {
+      throw new Error('unexpected portfolio payload')
+    }
     return { payload, source: 'live' }
   } catch (error) {
     return {
