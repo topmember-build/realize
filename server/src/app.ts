@@ -147,7 +147,7 @@ export async function runWatcher(env: Env): Promise<void> {
         const tokens = await listPushTokens(env, rule.wallet)
         await sendPush(env, tokens, {
           title: `${rule.symbol} exit opened`,
-          body: `You can now exit for ${usd(realizable)} â€” your plan triggered at ${usd(rule.targetRealUsd ?? 0)}.`,
+          body: `You can now exit for ${usd(realizable)} - your plan triggered at ${usd(rule.targetRealUsd ?? 0)}.`,
           data: { mint: rule.mint, url: `realize://token/${rule.mint}` },
         })
         rule.lastFiredAt = new Date().toISOString()
