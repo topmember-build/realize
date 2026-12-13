@@ -85,14 +85,20 @@ export async function buildPortfolio(env: Env, wallet: string): Promise<Portfoli
   for (const group of chunk(priced, MAX_ANALYSED)) {
     const details = await Promise.all(
       group.map(async (entry) => {
-        try {
-          return { entry, detail: await tokenDetails(env, entry.balance.mint) }
-        } catch (error) {
-          console.warn(`token detail failed for ${entry.balance.mint}`, error)
-          return {
-            entry,
-            detail: { pools: [], volume24hUsd: 0 } satisfies TokenDetailCache,
+        // One retry: a rate-limited pool lookup must not turn into "this token
+        // is worthless", which is what an empty pool list means to the model.
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            return { entry, detail: await tokenDetails(env, entry.balance.mint) }
+          } catch (error) {
+            if (attempt === 1) {
+              console.warn(`token detail failed for ${entry.balance.mint}`, error)
+            }
           }
+        }
+        return {
+          entry,
+          detail: { pools: [], volume24hUsd: 0 } satisfies TokenDetailCache,
         }
       }),
     )
