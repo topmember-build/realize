@@ -1,0 +1,63 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent } from '@testing-library/react-native'
+import TokenScreen from '@/app/token/[mint]'
+import { DEMO_PAYLOAD } from '@/lib/realize/demo'
+import { createSeekerWalletMock, renderWithProviders, TEST_ADDRESS } from '@/test/test-utils'
+
+const wallet = vi.hoisted(() => ({ current: null as ReturnType<typeof createSeekerWalletMock> | null }))
+const api = vi.hoisted(() => ({
+  fetchPortfolio: vi.fn(),
+  armAlert: vi.fn(),
+  fetchWatches: vi.fn(),
+}))
+
+vi.mock('@/components/seeker-wallet-provider', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/components/seeker-wallet-provider')>()),
+  useSeekerWallet: () => wallet.current,
+}))
+
+vi.mock('@/lib/realize/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/realize/api')>()),
+  fetchPortfolio: api.fetchPortfolio,
+  armAlert: api.armAlert,
+  fetchWatches: api.fetchWatches,
+}))
+
+vi.mock('expo-router', () => ({
+  useRouter: () => ({ push: () => {}, back: () => {} }),
+  useLocalSearchParams: () => ({ mint: 'DEMOtrlln1111111111111111111111111111111111' }),
+}))
+
+vi.mock('expo-haptics', () => ({
+  notificationAsync: () => Promise.resolve(),
+  NotificationFeedbackType: { Success: 'success' },
+}))
+
+describe('TokenScreen', () => {
+  beforeEach(() => {
+    wallet.current = createSeekerWalletMock()
+    api.fetchPortfolio.mockResolvedValue({ payload: { ...DEMO_PAYLOAD, wallet: TEST_ADDRESS }, source: 'live' })
+    api.armAlert.mockResolvedValue({ rule: { id: 'rule-1' }, synced: true })
+    api.fetchWatches.mockResolvedValue([])
+  })
+
+  it('shows the paper and real numbers for the position', async () => {
+    const screen = await renderWithProviders(<TokenScreen />)
+
+    expect(await screen.findByText(/TRLLN/)).toBeTruthy()
+    expect(screen.getAllByText(/\$/).length).toBeGreaterThan(0)
+  })
+
+  it('arms the plan by signing a memo, without sending a transaction', async () => {
+    const screen = await renderWithProviders(<TokenScreen />)
+
+    const arm = await screen.findByRole('button', { name: /arm exit plan/i })
+    await fireEvent.press(arm)
+
+    expect(wallet.current!.signTransaction).toHaveBeenCalledTimes(1)
+    expect(wallet.current!.sendTransactions).not.toHaveBeenCalled()
+    expect(api.armAlert).toHaveBeenCalledOnce()
+    expect(api.armAlert.mock.calls[0][0]).toMatchObject({ symbol: 'TRLLN', wallet: TEST_ADDRESS })
+    expect(await screen.findByText(/Exit plan armed/)).toBeTruthy()
+  })
+})
