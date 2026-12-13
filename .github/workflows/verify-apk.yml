@@ -75,4 +75,10 @@ jobs:
             grep -qF -- "$EXPECT_URL" bundle.js || { echo "::error::$EXPECT_URL is not in the bundle"; exit 1; }
             echo "bundle targets $EXPECT_URL"
           fi
+          # Copy that only exists in the build this release notes describes.
+          # A stale artifact is otherwise indistinguishable from a fresh one.
+          for needle in 'Triggered at ' 'Nothing we can price'; do
+            grep -qF -- "$needle" bundle.js || { echo "::error::bundle is missing: $needle"; exit 1; }
+          done
+          echo "bundle carries this version's copy"
           echo "no credentials in the bundle"

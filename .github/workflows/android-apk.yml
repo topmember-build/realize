@@ -110,7 +110,12 @@ jobs:
           else
             echo "no API URL set: this is a demo-only build"
           fi
-          echo "bundle: $(stat -c%s bundle.js) bytes, no credentials"
+          # Copy that only exists in this version. Without it a stale artifact and
+          # a fresh one look identical in the release page.
+          for needle in 'Triggered at ' 'Nothing we can price'; do
+            grep -qF -- "$needle" bundle.js || { echo "::error::bundle is missing: $needle"; exit 1; }
+          done
+          echo "bundle: $(stat -c%s bundle.js) bytes, no credentials, current copy"
 
           # Package identity, ABIs and signature, checked where the artifact is
           # produced: downloading 83 MB over a slow link to run the same checks
