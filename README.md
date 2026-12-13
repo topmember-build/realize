@@ -10,7 +10,7 @@ Track: **Long Tail — Seeker Mobile Apps with CoinGecko Data** (Solana Mobile).
 
 **[Download the APK](https://github.com/topmember-build/realize/releases/latest)** · Android 7.0+ · arm64 · opens on the demo wallet, connect Seeker / Phantom / Solflare to price your own.
 
-Live pricing proxy: `https://realize-proxy.topmemberdidit.workers.dev` (`/health` → `{ok, coinGeckoKey, kv}`).
+Live pricing proxy: `https://realize-proxy.topmemberdidit.workers.dev` — open the bare URL for an index, or `/health` for `{ok, coinGeckoKey, kv, rpc}`.
 
 ---
 
@@ -154,7 +154,7 @@ npm run android           # or: npx expo run:android
 
 **4. Build the APK.**
 
-A working proxy is already deployed: **`https://realize-proxy.topmemberdidit.workers.dev`** (`/health` reports `{ok, coinGeckoKey, kv}`). Point a build at your own with `REALIZE_API_URL`.
+A working proxy is already deployed: **`https://realize-proxy.topmemberdidit.workers.dev`** (the bare URL lists the routes; `/health` reports `{ok, coinGeckoKey, kv, rpc}`). Point a build at your own with `REALIZE_API_URL`.
 
 The app ships with a labelled demo wallet, so a build is useful before the proxy is deployed. The fastest path is CI — the runner already has the Android SDK, NDK and CMake:
 
@@ -175,7 +175,7 @@ cd android && ./gradlew assembleRelease
 
 `EXPO_PUBLIC_REALIZE_API` is baked into the JS at build time, so set it in `.env` (or pass it in the environment) before building for a real phone.
 
-**Download:** [Realize 1.0.0 APK](https://github.com/topmember-build/realize/releases/latest) — install it, allow installs from this source, and it opens on the demo wallet. Android 7.0+, arm64.
+**Download:** [Realize 1.0.1 APK](https://github.com/topmember-build/realize/releases/latest) — install it, allow installs from this source, and it opens on the demo wallet. Android 7.0+, arm64.
 
 Add a `google-services.json` from Firebase if you want production Expo push on Android; without it the app still works and shows alerts as saved locally.
 
