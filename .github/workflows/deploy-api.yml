@@ -9,8 +9,13 @@ name: Deploy API
 #      template (Workers Scripts:Edit + Workers KV Storage:Edit).
 #   3. Repository secrets:
 #        CLOUDFLARE_API_TOKEN   the token from step 2 (required)
-#        CG_KEY                 the CoinGecko Analyst key (required)
 #        CLOUDFLARE_ACCOUNT_ID  optional: resolved from the token when omitted
+#      API keys are NOT repository secrets. Set both in the Cloudflare dashboard
+#      (Worker -> Settings -> Variables and Secrets):
+#        CG_KEY                 the CoinGecko Analyst key
+#        SOLANA_RPC_URL         RPC endpoint with its key in the URL
+#      A deploy never touches existing secrets, so they survive every run, and no
+#      workflow on this repository can read them out.
 #   4. Run this workflow. It creates the KV namespace if needed, deploys, and
 #      prints the https://realize-proxy.<subdomain>.workers.dev URL.
 #
@@ -18,8 +23,8 @@ name: Deploy API
 # in the dashboard and pick a subdomain, then re-run.
 
 on:
-  # Manual only: it needs the three secrets first, and a red check on every push
-  # would be noise until they exist.
+  # Manual only: it needs the Cloudflare token and two dashboard-side secrets
+  # first, and a red check on every push would be noise until they exist.
   workflow_dispatch:
   push:
     tags:
@@ -183,27 +188,10 @@ jobs:
           fi
           echo "WORKER_URL=$url" >> "$GITHUB_ENV"
 
-      # Secrets after the deploy, not before: Cloudflare refuses to create a
-      # secret whose name is still bound as a plain var in the running version
-      # (error 10053). Deploying first drops the var binding, and a secret takes
-      # effect on the live Worker immediately without another deploy.
-      - name: Push the CoinGecko key as a Worker secret
-        env:
-          CG_KEY: ${{ secrets.CG_KEY }}
-        run: |
-          set -euo pipefail
-          if [ -z "${CG_KEY:-}" ]; then
-            echo "::error::CG_KEY is not set. Add it as a repository secret."
-            exit 1
-          fi
-          printf '%s' "$CG_KEY" | npx wrangler secret put CG_KEY
-
-      # The Solana RPC secret is deliberately NOT pushed from here. It is set
-      # once, by hand, in the Cloudflare dashboard (Worker -> Settings ->
-      # Variables and Secrets). A deploy does not touch existing secrets, so it
-      # survives every run of this workflow. Keeping it out of GitHub means the
-      # only copy in CI-capable hands is the one you can see; anyone who can
-      # push a workflow to this repo cannot read it out.
+      # Both API keys are set once in the Cloudflare dashboard (Worker ->
+      # Settings -> Variables and Secrets), never in this repository. A deploy
+      # does not touch existing secrets, so CI never needs the values, and no
+      # workflow here can read them out. The gate below fails if either is missing.
 
       # Deploying is not the same as working. Require a key and real pools.
       - name: Verify the live API
@@ -226,7 +214,8 @@ jobs:
           done
           echo "$body"
           echo "$body" | grep -q '"coinGeckoKey":true' || {
-            echo "::error::$WORKER_URL/health is not live with a CoinGecko key"; exit 1; }
+            echo "::error::$WORKER_URL/health has no CoinGecko key. Set CG_KEY once in the Cloudflare dashboard: Worker -> Settings -> Variables and Secrets -> Add -> Secret."
+            exit 1; }
           if [ -z "$ready" ]; then
             echo "::error::the Worker has no SOLANA_RPC_URL, so it cannot read any wallet's balances. Set it once in the Cloudflare dashboard: Worker -> Settings -> Variables and Secrets -> Add -> Secret, name SOLANA_RPC_URL, value your RPC endpoint with its key."
             exit 1
