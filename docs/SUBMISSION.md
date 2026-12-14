@@ -15,7 +15,7 @@ Mapped one-to-one to the listing's requirements. Nothing here is optional.
 ## Deliverables
 
 - [x] Public GitHub repo: https://github.com/topmember-build/realize
-- [x] APK on a GitHub Release, linked from the README: https://github.com/topmember-build/realize/releases/tag/v1.0.4 (`realize-53394bc.apk`, 82,835,347 bytes). Gates re-run on the artifact itself: package `com.realize.mobile`, targetSdk 36, arm64-v8a + x86_64, v2 signature, bundle contains the live proxy URL and this version's copy, no credential in the bundle. Older builds are deleted so there is one download to choose.
+- [x] APK on a GitHub Release, linked from the README: https://github.com/topmember-build/realize/releases/tag/v1.0.5 (`realize-3cf4685.apk`, 106,578,253 bytes, sha256 `dca0e89b6fb388884e2b01e55a064cc7f96c0267e916dc0d32fd747b97f32482`). Gates re-run on the artifact itself: package `com.realize.mobile`, targetSdk 36, arm64-v8a + armeabi-v7a + x86_64, v2 signature, every native module present in the 32-bit folder, bundle contains the live proxy URL and this version's copy, no credential in the bundle. v1.0.4 was 64-bit only and refused to install on a Nokia 2.3 (Android 11, 32-bit OS); that build is deleted so there is one download to choose.
 - [ ] Demo video, ≤3 minutes, public link, shows the wallet flow. Script: `docs/DEMO.md`.
 - [x] README with setup steps, `.env.example`, "How CoinGecko API is used", "How Solana Mobile is used".
 - [ ] 2–4 screenshots or GIFs in `docs/screenshots/`, and the demo video link in the README — both need a phone, neither has been rendered yet.
