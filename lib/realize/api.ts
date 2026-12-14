@@ -12,13 +12,17 @@ export const API_BASE =
   Platform.select({ android: 'http://10.0.2.2:8787', default: 'http://localhost:8787' })
 
 // A cold portfolio prices up to 14 tokens against CoinGecko: 8-10 s on a good
-// day, 27 s from a Worker with an empty cache. Seven seconds looked safe on a
-// warm dev server and would have dropped every judge to the demo wallet.
-const TIMEOUT_MS = 30000
+// day, 27 s from a Worker with an empty cache, and longer on a phone that has
+// just come back from a wallet. The first read of a new wallet was aborting at
+// 30 s on the Nokia and falling back to demo numbers while the wallet was
+// connected. Sixty seconds plus one short retry fixes the slow case; a retry is
+// usually warm because the first request still finished on the proxy.
+const TIMEOUT_MS = 60000
+const RETRY_TIMEOUT_MS = 25000
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): Promise<T> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const response = await fetch(`${API_BASE}${path}`, {
       ...init,
@@ -32,6 +36,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 }
 
+function wasCanceled(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error)
+  return /cancel|abort|timed?\s?out/i.test(message)
+}
+
 export interface PortfolioResult {
   payload: PortfolioPayload
   source: Portfolio['source']
@@ -40,15 +49,29 @@ export interface PortfolioResult {
 
 /** Live portfolio, with the bundled demo as an honest, labelled fallback. */
 export async function fetchPortfolio(wallet: string): Promise<PortfolioResult> {
-  try {
-    const payload = await request<PortfolioPayload>(`/v1/portfolio?wallet=${encodeURIComponent(wallet)}`)
+  const path = `/v1/portfolio?wallet=${encodeURIComponent(wallet)}`
+  const read = async (timeoutMs: number) => {
+    const payload = await request<PortfolioPayload>(path, undefined, timeoutMs)
     // An empty wallet is a real answer, not a failure: the screen says nothing
     // here can be priced. Only a malformed payload falls back to the demo.
     if (!Array.isArray(payload?.balances) || !Array.isArray(payload?.tokens)) {
       throw new Error('unexpected portfolio payload')
     }
-    return { payload, source: 'live' }
+    return payload
+  }
+
+  try {
+    return { payload: await read(TIMEOUT_MS), source: 'live' }
   } catch (error) {
+    // A timeout while the app was behind the wallet is the common case. The
+    // proxy has usually finished by now, so one short retry is warm.
+    if (wasCanceled(error)) {
+      try {
+        return { payload: await read(RETRY_TIMEOUT_MS), source: 'live' }
+      } catch {
+        // fall through to the labelled fallback with the first error
+      }
+    }
     return {
       payload: { ...DEMO_PAYLOAD, wallet, label: 'Demo data' },
       source: 'demo-fallback',

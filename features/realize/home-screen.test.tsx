@@ -107,7 +107,9 @@ describe('HomeScreen', () => {
     expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/\?demo=1$/))
   })
 
-  it('says live data is unavailable instead of pretending it is empty', async () => {
+  // A failed read under a connected address used to show demo numbers, which
+  // reads like the wallet owns them. Show the failure and keep both ways out.
+  it('shows a retry, not demo numbers, when a connected wallet cannot be read', async () => {
     api.fetchPortfolio.mockResolvedValue({
       payload: DEMO,
       source: 'demo-fallback',
@@ -116,8 +118,10 @@ describe('HomeScreen', () => {
 
     const screen = await renderWithProviders(<HomeScreen />)
 
-    expect(await screen.findByText(/Live data unavailable/)).toBeTruthy()
+    expect(await screen.findByText(/Couldn't read this wallet/)).toBeTruthy()
     expect(screen.getByText(/Solana RPC unavailable/)).toBeTruthy()
+    expect(screen.queryByText(/18,535/)).toBeNull()
+    expect(screen.getByRole('button', { name: /try again/i })).toBeTruthy()
   })
 
   it('keeps the last real snapshot when the network fails', async () => {

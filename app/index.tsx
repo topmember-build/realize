@@ -42,6 +42,9 @@ export default function HomeScreen() {
     showDemo ? undefined : account?.address,
   )
   usePushRegistration(account ? String(account.address) : undefined)
+  // A live failure on a connected wallet must not masquerade as demo numbers
+  // under a real address. Show the failure and keep both ways forward.
+  const liveFailed = Boolean(account && source === 'demo-fallback' && error && !fromCache)
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
@@ -92,7 +95,7 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
-        {source === 'demo-fallback' && error && !fromCache ? (
+        {source === 'demo-fallback' && error && !fromCache && !liveFailed ? (
           <View style={styles.warnCard}>
             <Text style={styles.warnTitle}>Live data unavailable</Text>
             <Text style={styles.warnBody}>
@@ -109,7 +112,26 @@ export default function HomeScreen() {
           </View>
         ) : (
           <>
-            {portfolio.positions.length === 0 ? (
+            {liveFailed ? (
+              <>
+                {account ? <WalletRow account={account.address} onDisconnect={disconnect} /> : null}
+                <View style={styles.emptyCard}>
+                  <Text style={styles.emptyTitle}>Couldn&apos;t read this wallet</Text>
+                  <Text style={styles.emptyBody}>
+                    {error}. The wallet is connected and nothing was lost — the first read of a new wallet can take
+                    longer than the phone waited.
+                  </Text>
+                  <PrimaryButton title="Try again" loading={isRefetching} onPress={() => void refetch()} />
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => account && setDemoFor(String(account.address))}
+                    hitSlop={8}
+                  >
+                    <Text style={styles.demoAction}>Or explore the demo with this wallet →</Text>
+                  </Pressable>
+                </View>
+              </>
+            ) : portfolio.positions.length === 0 ? (
               <>
                 {!account ? <ConnectCard /> : <WalletRow account={account.address} onDisconnect={disconnect} />}
                 <View style={styles.emptyCard}>
@@ -297,6 +319,7 @@ const styles = StyleSheet.create({
   },
   demoBannerAction: { color: C.real, fontSize: 11, fontWeight: '800' },
   demoBannerBody: { color: C.muted, fontSize: 11, lineHeight: 16 },
+  demoAction: { color: C.real, fontSize: 12, fontWeight: '700', paddingVertical: 4 },
   demoBannerTitle: { color: C.real, fontSize: 12, fontWeight: '800' },
   disconnect: { color: C.faint, fontSize: 12, textDecorationLine: 'underline' },
   dot: { backgroundColor: C.real, borderRadius: 3, height: 6, width: 6 },
