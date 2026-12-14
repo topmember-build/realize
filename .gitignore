@@ -48,3 +48,6 @@ app-example
 
 # local build output
 .tmp/
+
+# release signing material never enters the repo
+*.keystore

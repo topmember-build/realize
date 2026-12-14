@@ -167,6 +167,8 @@ The app ships with a labelled demo wallet, so a build is useful before the proxy
 
 The workflow typechecks, runs the full test suite, prebuilds, and uploads `realize-<sha>.apk`.
 
+Releases are signed with one project key so a phone can upgrade in place: `plugins/with-release-signing.js` reads `REALIZE_KEYSTORE`, `REALIZE_STORE_PASSWORD`, `REALIZE_KEY_ALIAS` and `REALIZE_KEY_PASSWORD`, and the workflow writes the keystore from a GitHub secret into the runner's temp dir. The gate then asserts the APK's signer SHA-256 against `REALIZE_CERT_SHA256`; a mismatch fails the build rather than shipping an APK that cannot install. No key material is in this repository, and a build without those secrets still works on the debug key — it just will not upgrade an installed copy.
+
 Before handing an APK to anyone, run the gate: `powershell -ExecutionPolicy Bypass -File scripts/verify-apk.ps1 -Apk path\to\app-release.apk`. It prints the package, ABIs and signature, then searches the JS bundle, dex and resources for the real `CG_KEY` from `server/.dev.vars` (not a guess) and exits non-zero if it finds it.
 
 Locally (needs the SDK from step 0, plus a multi-hundred-MB NDK download the first time):
@@ -178,7 +180,7 @@ cd android && ./gradlew assembleRelease
 
 `EXPO_PUBLIC_REALIZE_API` is baked into the JS at build time, so set it in `.env` (or pass it in the environment) before building for a real phone.
 
-**Download:** [Realize 1.0.6 APK](https://github.com/topmember-build/realize/releases/latest) - install it, allow installs from this source, and it opens on the demo wallet. Android 7.0+, arm64, 32-bit ARM and x86_64.
+**Download:** [Realize 1.0.7 APK](https://github.com/topmember-build/realize/releases/latest) - install it, allow installs from this source, and it opens on the demo wallet. Android 7.0+, arm64, 32-bit ARM and x86_64. Later versions install over it without an uninstall.
 
 Add a `google-services.json` from Firebase if you want production Expo push on Android; without it the app still works and shows alerts as saved locally.
 

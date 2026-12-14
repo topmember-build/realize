@@ -10,6 +10,15 @@ name: Android APK
 #   Variable REALIZE_API_URL  public URL of the deployed worker, e.g.
 #                             https://realize-api.example.workers.dev
 # Without it the app still runs: it falls back to the labelled demo wallet.
+#
+# Release signing (Settings -> Secrets and variables -> Actions):
+#   Secret   REALIZE_KEYSTORE_BASE64  base64 of the release keystore
+#   Secret   REALIZE_STORE_PASSWORD   keystore password
+#   Secret   REALIZE_KEY_ALIAS        key alias inside the keystore
+#   Secret   REALIZE_KEY_PASSWORD     key password
+#   Variable REALIZE_CERT_SHA256      expected signer SHA-256, asserted below
+# Without them the build falls back to the debug key, which cannot upgrade over
+# an installed copy signed by any other key.
 
 on:
   workflow_dispatch:
@@ -59,10 +68,42 @@ jobs:
           npx tsc --noEmit
           npx vitest run
 
+      # One stable key for every release, so a new APK installs over the old
+      # one. The keystore is written to the runner's temp dir and never enters
+      # the checkout. Without the secret the build still works on the debug key.
+      - name: Materialise the release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.REALIZE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.REALIZE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.REALIZE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.REALIZE_KEY_PASSWORD }}
+        run: |
+          if [ -z "${KEYSTORE_B64:-}" ]; then
+            echo "::warning::no REALIZE_KEYSTORE_BASE64 secret: this build falls back to the debug key and will not upgrade in place"
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/realize-release.keystore"
+          test "$(stat -c%s "$RUNNER_TEMP/realize-release.keystore")" -gt 1000 || {
+            echo "::error::decoded keystore is too small"; exit 1; }
+          {
+            echo "REALIZE_KEYSTORE=$RUNNER_TEMP/realize-release.keystore"
+            echo "REALIZE_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "REALIZE_KEY_ALIAS=$KEY_ALIAS"
+            echo "REALIZE_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+          echo "release keystore ready"
+
       - name: Generate the native project
         env:
           EXPO_PUBLIC_REALIZE_API: ${{ inputs.api_url || vars.REALIZE_API_URL }}
         run: npx expo prebuild --platform android --no-install
+
+      - name: Check the release signing config reached Gradle
+        if: env.REALIZE_KEYSTORE != ''
+        run: |
+          grep -q 'signingConfigs.release' android/app/build.gradle || {
+            echo "::error::plugins/with-release-signing.js did not take effect"; exit 1; }
+          echo "android/app/build.gradle signs release with the project key"
 
       # The Gradle distribution and the native dependency cache dominated the
       # first build; keeping them turns a cold build into a warm one.
@@ -99,6 +140,7 @@ jobs:
       - name: Gate the APK
         env:
           API_URL: ${{ inputs.api_url || vars.REALIZE_API_URL }}
+          EXPECTED_CERT: ${{ vars.REALIZE_CERT_SHA256 }}
         run: |
           set -euo pipefail
           apk=$(ls out/*.apk)
@@ -157,6 +199,18 @@ jobs:
           fi
           "$build_tools/apksigner" verify --print-certs "$apk" > apk-signature.txt
           head -3 apk-signature.txt
+          # The same key on every build is what lets a phone upgrade in place.
+          # A fingerprint mismatch here would ship an APK that cannot install.
+          cert=$(grep -m1 'certificate SHA-256 digest:' apk-signature.txt | sed 's/.*certificate SHA-256 digest: //' | tr -d ' :' | tr 'A-F' 'a-f')
+          expected=$(printf '%s' "${EXPECTED_CERT:-}" | tr -d ' :' | tr 'A-F' 'a-f')
+          echo "signer SHA-256: $cert"
+          if [ -n "$expected" ]; then
+            test "$cert" = "$expected" || {
+              echo "::error::APK is signed by $cert, not the release key $expected"; exit 1; }
+            echo "signed by the stable release key"
+          else
+            echo "::warning::no REALIZE_CERT_SHA256 variable: this APK may not upgrade an installed copy"
+          fi
           echo "package, ABI and signature verified"
 
       - uses: actions/upload-artifact@v4
@@ -175,6 +229,8 @@ jobs:
             **Install:** download the APK below and open it on an Android phone (7.0+, arm64 or 32-bit ARM). Allow installs from this source when prompted.
 
             **Connect:** the app opens on a labelled demo wallet so it is useful immediately. Tap **Connect** and approve in your wallet (Seeker, Phantom, Solflare, Backpack) to price your own balance. Arming an exit plan signs a memo and broadcasts nothing, so it costs no SOL.
+
+            **Upgrades:** this APK is signed with the project's release key, so later versions install over it without an uninstall.
 
             **Data:** priced from CoinGecko's onchain API through a small proxy; the key never ships in this APK. Positions the pools cannot absorb are shown as unsold, never as money.
 
