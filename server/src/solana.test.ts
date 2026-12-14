@@ -43,6 +43,28 @@ describe('getTokenBalances', () => {
     expect(balances).toEqual([{ mint: 'MintA', amount: 2, decimals: 6 }])
   })
 
+  // Two sequential RPC round trips sat in front of the first screen after a
+  // connect and pushed the phone past its timeout. If this ever goes back to a
+  // loop, the second fetch is never issued until the first resolves.
+  it('asks both token programs at once', async () => {
+    let started = 0
+    const releases: Array<() => void> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        started += 1
+        await new Promise<void>((resolve) => releases.push(resolve))
+        return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { value: [] } }), { status: 200 })
+      }),
+    )
+
+    const pending = getTokenBalances(env, 'Wallet')
+    expect(started).toBe(2)
+    releases.forEach((release) => release())
+
+    await expect(pending).resolves.toEqual([])
+  })
+
   it('returns an empty list for a wallet with no token accounts', async () => {
     respond({ jsonrpc: '2.0', id: 1, result: { value: [] } })
     await expect(getTokenBalances(env, 'Wallet')).resolves.toEqual([])

@@ -52,37 +52,51 @@ interface ParsedTokenAccount {
 export async function getTokenBalances(env: Env, owner: string): Promise<Balance[]> {
   const balances = new Map<string, Balance>()
   const programs = [TOKEN_PROGRAM, TOKEN_2022_PROGRAM]
-  const failures: string[] = []
 
-  for (const programId of programs) {
-    try {
-      const result = await rpc<{ value: ParsedTokenAccount[] }>(env, 'getTokenAccountsByOwner', [
-        owner,
-        { programId },
-        { encoding: 'jsonParsed' },
-      ])
-      for (const item of result.value ?? []) {
-        const info = item.account?.data?.parsed?.info
-        const mint = info?.mint
-        const tokenAmount = info?.tokenAmount
-        if (!mint || !tokenAmount) continue
-        const decimals = tokenAmount.decimals ?? 0
-        const amount =
-          typeof tokenAmount.uiAmount === 'number' && Number.isFinite(tokenAmount.uiAmount)
-            ? tokenAmount.uiAmount
-            : Number(tokenAmount.amount ?? 0) / 10 ** decimals
-        if (!Number.isFinite(amount) || amount <= 0) continue
-        const existing = balances.get(mint)
-        balances.set(mint, {
-          mint,
-          amount: (existing?.amount ?? 0) + amount,
-          decimals: existing?.decimals ?? decimals,
-        })
+  // Both programs are read at once. They used to run one after the other, which
+  // put two RPC round trips in front of the very first screen after a connect;
+  // on a phone that read aborted at the old 30 s timeout and the app fell back
+  // to demo numbers. Nothing here depends on the order of the two responses.
+  const reads = await Promise.all(
+    programs.map(async (programId) => {
+      try {
+        const result = await rpc<{ value: ParsedTokenAccount[] }>(env, 'getTokenAccountsByOwner', [
+          owner,
+          { programId },
+          { encoding: 'jsonParsed' },
+        ])
+        return { items: result.value ?? [] }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        console.warn(`balance read failed for ${programId}: ${message}`)
+        return { error: message }
       }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      failures.push(message)
-      console.warn(`balance read failed for ${programId}: ${message}`)
+    }),
+  )
+
+  const failures: string[] = []
+  for (const read of reads) {
+    if (read.error) {
+      failures.push(read.error)
+      continue
+    }
+    for (const item of read.items ?? []) {
+      const info = item.account?.data?.parsed?.info
+      const mint = info?.mint
+      const tokenAmount = info?.tokenAmount
+      if (!mint || !tokenAmount) continue
+      const decimals = tokenAmount.decimals ?? 0
+      const amount =
+        typeof tokenAmount.uiAmount === 'number' && Number.isFinite(tokenAmount.uiAmount)
+          ? tokenAmount.uiAmount
+          : Number(tokenAmount.amount ?? 0) / 10 ** decimals
+      if (!Number.isFinite(amount) || amount <= 0) continue
+      const existing = balances.get(mint)
+      balances.set(mint, {
+        mint,
+        amount: (existing?.amount ?? 0) + amount,
+        decimals: existing?.decimals ?? decimals,
+      })
     }
   }
 
