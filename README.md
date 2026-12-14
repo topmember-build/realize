@@ -180,7 +180,7 @@ cd android && ./gradlew assembleRelease
 
 `EXPO_PUBLIC_REALIZE_API` is baked into the JS at build time, so set it in `.env` (or pass it in the environment) before building for a real phone.
 
-**Download:** [Realize 1.0.9 APK](https://github.com/topmember-build/realize/releases/latest) - install it, allow installs from this source, and it opens on the demo wallet. Android 7.0+, arm64, 32-bit ARM and x86_64. Later versions install over it without an uninstall.
+**Download:** [Realize 1.0.10 APK](https://github.com/topmember-build/realize/releases/latest) - install it, allow installs from this source, and it opens on the demo wallet. Android 7.0+, arm64, 32-bit ARM and x86_64. Later versions install over it without an uninstall.
 
 Add a `google-services.json` from Firebase if you want production Expo push on Android; without it the app still works and shows alerts as saved locally.
 
