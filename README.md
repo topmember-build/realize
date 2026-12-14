@@ -100,7 +100,7 @@ app/              routes: portfolio, token detail, about
 features/realize/ hero, slider, signals, alert flow
 lib/realize/      the model, formats, demo wallet, API client   ← shared with the server
 server/           proxy + exit watcher (Cloudflare Workers)
-docs/             demo script, architecture, screenshot slots
+docs/             demo script, device QA, architecture
 ```
 
 The API key never enters the APK. The app talks only to `server/`, which holds `CG_KEY`, caches CoinGecko responses in KV, and re-prices armed plans on a cron.
@@ -184,6 +184,8 @@ Add a `google-services.json` from Firebase if you want production Expo push on A
 ## Demo video
 
 The three-minute walkthrough follows `docs/DEMO.md`: the demo wallet's two numbers, a connected wallet, the exit slider end to end, the pool depth behind the number, and a signed exit plan. It is captured from the release APK on a physical device and linked from the hackathon submission.
+
+The exact device pass, with pass/fail rows and the captures each step produces, is in [`docs/DEVICE-QA.md`](docs/DEVICE-QA.md).
 
 ## Honest limitations
 

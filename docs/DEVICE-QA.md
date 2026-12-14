@@ -1,0 +1,59 @@
+# Device QA (30 minutes, once a phone is in hand)
+
+Everything below is unproven on real hardware. This is the shortest path that
+proves the judge-critical paths and produces the screenshots and video clips in
+the same pass.
+
+## Before you start
+
+- Phone: Android 7.0+, arm64 (Seeker, Pixel, Samsung — any is fine).
+- Install **Fake Wallet** from Solana Mobile (or Phantom / Solflare / Backpack).
+  Fake Wallet needs no funds: arming signs a memo and broadcasts nothing.
+- Install the release APK from the latest GitHub Release. Allow installs from
+  this source when prompted.
+- Keep a terminal open for the watcher trigger (step 7) and screen recording on.
+
+## The run
+
+| # | Action | Must be true | Evidence |
+|---|---|---|---|
+| 1 | Launch the APK on a fresh install | Demo wallet renders **$18,535.88 paper / $6,065.16 real** within ~2 s, hero first, connect card below it | Screenshot `portfolio.png` |
+| 2 | Open the worst token (largest gap, TRLLN in the demo) | Slider, 10/25/50/100 buttons, pool list with depth and "deepest" tag, signals in plain language | Screenshot `slider.png` |
+| 3 | Tap 100%, then drag to 10% and back | Dollars fall as size grows; the "under 2% impact" pill never lies about the size | Video clip 0:15–0:35 |
+| 4 | Tap **Connect** → approve in the wallet | Address appears; balances replace the demo without a blank frame | Video clip 1:15–1:45 |
+| 5 | Open a live token → **Arm exit plan** → approve | Wallet sheet appears, signature returns; screen says signed, not broadcast; no explorer link unless the wallet fell back to sign-and-send | Video clip |
+| 6 | Kill the app and reopen with the wallet still connected | Last real numbers appear immediately with "Showing your last update · refreshing…", then update in place | Screenshot |
+| 7 | Arm a plan already met, wait for the 5-minute cron | Token screen shows `Triggered at HH:MM` without a manual refresh | Video clip 1:45–2:15 |
+| 8 | Turn on airplane mode, reopen the app | Last real numbers marked "Offline copy · updated …" with Retry; **never** the demo wallet over a connected wallet, never a blank screen | Screenshot |
+| 9 | Open **About** | Method, limitations, CoinGecko attribution, version | Screenshot `signals.png` |
+| 10 | Rotate, background/foreground, open from a notification deep link | No crash, no lost scroll, no stuck spinner | Manual note |
+
+Watcher trigger from the terminal (replace wallet, mint, amount):
+
+```bash
+curl -s -X POST https://realize-proxy.topmemberdidit.workers.dev/v1/watch \
+  -H 'content-type: application/json' \
+  -d '{"wallet":"<connected wallet>","mint":"<mint>","symbol":"TRLLN","targetRealUsd":0.01,"amount":<amount>}'
+```
+
+## What counts as a failure (stop and fix before recording)
+
+- Any frame where a connected wallet shows the demo wallet's numbers.
+- A spinner longer than 10 s after the first launch (the demo path should never
+  hit the network).
+- The slider jumping, sticking, or leaving the thumb off the track.
+- Arm asking for a *transaction send* rather than a signature, or moving funds.
+- `$0.00` on a position that has value (sub-cent formatting regressed).
+- The error boundary appearing during normal navigation.
+- Any screen with a CoinGecko number and no attribution.
+
+## After the run
+
+- Put captures in `docs/screenshots/` as `portfolio.png`, `slider.png`,
+  `signals.png`, `armed.png` (device resolution, no mockups).
+- Paste the video link into `README.md` under **Demo video** and into the
+  hackathon submission.
+- Update `docs/SUBMISSION.md`: tick connect/sign, video and screenshots, then
+  replace the "not yet verified" paragraph with what the device run proved.
+- Record the phone model, Android version, wallet app and APK SHA in the
+  submission notes. A judge reproducing the run should land on the same result.
