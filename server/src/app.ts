@@ -22,11 +22,17 @@ app.use('*', cors({ origin: '*', allowMethods: ['GET', 'POST', 'OPTIONS'] }))
 const isAddress = (value: unknown): value is string =>
   typeof value === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value)
 
-/** Host only: an RPC URL often carries its key in the query string. */
-function rpcHost(url?: string): string {
+/**
+ * Where the RPC comes from, never the URL. An RPC URL carries its key in the
+ * query string, and its host still says which provider the deployment pays for;
+ * neither belongs in a public response. The states are enough for ops: a Worker
+ * stuck on `public-default` will reject most wallet reads.
+ */
+function rpcState(url?: string): 'configured' | 'public-default' | 'invalid-url' {
   if (!url) return 'public-default'
   try {
-    return new URL(url).host
+    new URL(url)
+    return 'configured'
   } catch {
     return 'invalid-url'
   }
@@ -80,7 +86,7 @@ app.get('/health', (c) =>
     ok: true,
     coinGeckoKey: Boolean(c.env.CG_KEY),
     kv: Boolean(c.env.WATCH),
-    rpc: rpcHost(c.env.SOLANA_RPC_URL),
+    rpc: rpcState(c.env.SOLANA_RPC_URL),
     time: new Date().toISOString(),
   }),
 )

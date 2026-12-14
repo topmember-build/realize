@@ -28,6 +28,25 @@ describe('the bare URL', () => {
   })
 })
 
+describe('/health', () => {
+  // A public status route is the easiest place to leak a paid endpoint by
+  // accident: the URL's query string holds the key and its host names the
+  // provider. Report a state, never either of those.
+  it('reports that the RPC is configured without naming it', async () => {
+    const res = await app.request('/health', {}, env)
+    expect(await res.json()).toMatchObject({ ok: true, coinGeckoKey: true, rpc: 'configured' })
+    const text = await (await app.request('/health', {}, env)).text()
+    expect(text).not.toContain('secret')
+    expect(text).not.toContain('helius')
+  })
+
+  it('distinguishes the public default from a configured endpoint', async () => {
+    const bare = { CG_KEY: 'test' } as unknown as Env
+    const body = (await (await app.request('/health', {}, bare)).json()) as { rpc: string }
+    expect(body.rpc).toBe('public-default')
+  })
+})
+
 describe('Digital Asset Links', () => {
   // Wallet apps check this file against the APK's package and signing
   // certificate before they trust the dApp identity.
