@@ -5,7 +5,7 @@ import type { PositionRealization } from '@/lib/realize/types'
 import { pct, usd } from '@/lib/realize/format'
 import { C, R, S, tabular } from './theme'
 
-export function PositionRow({ position }: { position: PositionRealization }) {
+export function PositionRow({ position, demo }: { position: PositionRealization; demo?: boolean }) {
   const router = useRouter()
   const ratio = position.paperUsd > 0 ? Math.max(0, Math.min(1, position.realUsd / position.paperUsd)) : 0
   const severe = ratio < 0.5
@@ -14,7 +14,7 @@ export function PositionRow({ position }: { position: PositionRealization }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${position.symbol}, ${usd(position.paperUsd)} on paper, ${usd(position.realUsd)} realizable`}
-      onPress={() => router.push(`/token/${position.mint}`)}
+      onPress={() => router.push(demo ? `/token/${position.mint}?demo=1` : `/token/${position.mint}`)}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
     >
       <View style={styles.avatar}>

@@ -139,7 +139,7 @@ export default function HomeScreen() {
                 <SectionLabel right="largest gap first">WHERE THE MONEY GOES</SectionLabel>
                 <View style={styles.list}>
                   {portfolio.positions.map((position) => (
-                    <PositionRow key={position.mint} position={position} />
+                    <PositionRow key={position.mint} position={position} demo={demoMode && Boolean(account)} />
                   ))}
                 </View>
               </>

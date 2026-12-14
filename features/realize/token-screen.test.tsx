@@ -79,9 +79,11 @@ describe('TokenScreen', () => {
     expect(api.fetchPortfolio).not.toHaveBeenCalled()
     await fireEvent.press(await screen.findByRole('button', { name: /arm exit plan/i }))
 
-    expect(wallet.current!.signTransaction).toHaveBeenCalledTimes(1)
+    expect(wallet.current!.signMessages).toHaveBeenCalledTimes(1)
+    expect(wallet.current!.signTransaction).not.toHaveBeenCalled()
     expect(wallet.current!.sendTransactions).not.toHaveBeenCalled()
     expect(api.armAlert).not.toHaveBeenCalled()
+    expect(await screen.findByText(/Signed a memo message with your wallet/)).toBeTruthy()
     expect(await screen.findByText(/no watcher was armed/)).toBeTruthy()
   })
 

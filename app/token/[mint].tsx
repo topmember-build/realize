@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useQuery } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
 import { getAddMemoInstruction } from '@solana-program/memo'
+import { getBase58Decoder } from '@solana/kit'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { useNetwork } from '@/features/network/use-network'
 import { usePortfolio } from '@/features/realize/use-portfolio'
@@ -26,10 +27,15 @@ function exitMemo(position: { mint: string; symbol: string }, targetRealUsd: num
   return `realize:exit:v1:${position.mint}:${position.symbol}:target=${targetRealUsd}USD:at=${Date.now()}`
 }
 
+/** The memo is ASCII, so this needs no TextEncoder polyfill on an old phone. */
+function memoBytes(memo: string) {
+  return Uint8Array.from(memo, (character) => character.charCodeAt(0) & 0x7f)
+}
+
 export default function TokenScreen() {
   const router = useRouter()
   const { mint, demo } = useLocalSearchParams<{ mint: string; demo?: string }>()
-  const { account, sendTransactions, signTransaction } = useSeekerWallet()
+  const { account, sendTransactions, signTransaction, signMessages } = useSeekerWallet()
   const { getExplorerUrl } = useNetwork()
   // An empty connected wallet can still explore the product: the portfolio is
   // demo data, but `arm` uses the connected account, so the memo signature is
@@ -42,6 +48,7 @@ export default function TokenScreen() {
     synced: boolean
     target: number
     demo?: boolean
+    kind?: 'transaction' | 'message'
   } | null>(null)
   const [firedAt, setFiredAt] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -114,22 +121,32 @@ export default function TokenScreen() {
     try {
       let signature: string | undefined
       let broadcast = false
+      let kind: 'transaction' | 'message' = 'transaction'
       if (account) {
         const memo = exitMemo(position!, targetRealUsd)
-        const instruction = getAddMemoInstruction({ memo })
-        try {
-          // Signing without broadcasting costs no fee, so a judge's empty
-          // wallet can still complete the flow.
-          signature = await signTransaction([instruction])
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error)
-          if (!/not support|unsupported|unknown method|not implemented|no capabilities/i.test(message)) {
-            throw error
+        if (demoMode) {
+          // A wallet with no SOL may refuse to sign a transaction it cannot pay
+          // for, even though this one is never broadcast. A message signature
+          // has no fee payer and no blockhash, so it is the reliable proof of
+          // intent for an empty wallet and cannot move funds.
+          kind = 'message'
+          signature = getBase58Decoder().decode(await signMessages(memoBytes(memo)))
+        } else {
+          const instruction = getAddMemoInstruction({ memo })
+          try {
+            // Signing without broadcasting costs no fee, so a judge's empty
+            // wallet can still complete the flow.
+            signature = await signTransaction([instruction])
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error)
+            if (!/not support|unsupported|unknown method|not implemented|no capabilities/i.test(message)) {
+              throw error
+            }
+            // Wallets that only implement sign-and-send still work; this one costs
+            // a few thousand lamports.
+            signature = await sendTransactions([instruction])
+            broadcast = true
           }
-          // Wallets that only implement sign-and-send still work; this one costs
-          // a few thousand lamports.
-          signature = await sendTransactions([instruction])
-          broadcast = true
         }
       }
       const result = demoMode
@@ -149,6 +166,7 @@ export default function TokenScreen() {
         synced: result?.synced ?? false,
         target: targetRealUsd,
         demo: demoMode,
+        kind,
       })
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
     } catch (error) {
@@ -340,9 +358,11 @@ export default function TokenScreen() {
               <Text style={styles.armedTitle}>Exit plan armed.</Text>
               <Text style={styles.armedBody}>
                 {armed.signature
-                  ? armed.broadcast
-                    ? 'Signed and broadcast with your wallet. '
-                    : 'Signed with your wallet. '
+                  ? armed.kind === 'message'
+                    ? 'Signed a memo message with your wallet. '
+                    : armed.broadcast
+                      ? 'Signed and broadcast with your wallet. '
+                      : 'Signed with your wallet. '
                   : 'Saved on this device only. '}
                 {armed.demo
                   ? 'This was a demo position, so no watcher was armed.'
@@ -381,7 +401,9 @@ export default function TokenScreen() {
             />
           </View>
           <Text style={styles.fine}>
-            Arming signs a tiny memo transaction with your wallet. Nothing is broadcast and no funds move.
+            {demoMode
+              ? 'Arming signs a memo message with your wallet. There is no fee payer, nothing is broadcast and no funds move.'
+              : 'Arming signs a tiny memo transaction with your wallet. Nothing is broadcast and no funds move.'}
           </Text>
         </View>
 

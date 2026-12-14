@@ -9,6 +9,7 @@ import { createSeekerWalletMock, renderWithProviders, TEST_ADDRESS } from '@/tes
 // `vi.mock` is hoisted above the imports, so the mock value lives in a mutable
 // holder that each test reassigns before rendering.
 const wallet = vi.hoisted(() => ({ current: null as ReturnType<typeof createSeekerWalletMock> | null }))
+const router = vi.hoisted(() => ({ push: vi.fn() }))
 const api = vi.hoisted(() => ({
   fetchPortfolio: vi.fn(),
   fetchWatches: vi.fn(),
@@ -28,7 +29,7 @@ vi.mock('@/lib/realize/api', async (importOriginal) => ({
 vi.mock('@/features/realize/use-push', () => ({ usePushRegistration: () => {} }))
 
 vi.mock('expo-router', () => ({
-  useRouter: () => ({ push: () => {} }),
+  useRouter: () => ({ push: router.push }),
   Link: ({ children }: { children?: unknown }) => <Text>{children as never}</Text>,
 }))
 
@@ -53,6 +54,7 @@ const DEMO = {
 describe('HomeScreen', () => {
   beforeEach(async () => {
     wallet.current = createSeekerWalletMock()
+    router.push.mockReset()
     api.fetchPortfolio.mockReset()
     api.fetchWatches.mockReset()
     api.fetchWatches.mockResolvedValue([])
@@ -97,6 +99,12 @@ describe('HomeScreen', () => {
     expect(screen.getByText(/Demo portfolio · wallet connected/)).toBeTruthy()
     expect(screen.getAllByText(new RegExp(TEST_ADDRESS.slice(0, 5))).length).toBeGreaterThan(0)
     expect(api.fetchPortfolio).toHaveBeenCalledTimes(1)
+
+    // Opening a demo position must tell the token screen to stay on demo data,
+    // otherwise an empty wallet gets "This token is not in the current wallet".
+    const row = screen.getAllByRole('button', { name: /realizable/i })[0]
+    await fireEvent.press(row)
+    expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/\?demo=1$/))
   })
 
   it('says live data is unavailable instead of pretending it is empty', async () => {
