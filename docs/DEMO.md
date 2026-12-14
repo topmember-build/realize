@@ -34,7 +34,7 @@ Tap "Ask Jupiter for a quote".
 > "That's our estimate. Here's a live venue pricing the same sell. If the two disagree, we show you the disagreement."
 
 **1:15–1:45 — connect and sign.**
-Connect with Seeker Connect / Fake Wallet. Go back to the token, tap **Arm exit plan**, approve in the wallet, show the returned signature.
+Connect with Seeker Connect / Fake Wallet. Go back to the token, pick the **25%** target (about $2,050 on this position), tap **Arm exit plan**, approve in the wallet, show the returned signature. Then go back to the portfolio: the **Exit plans** card shows TRLLN, its target and "Watching".
 
 > "Arming signs the plan with your wallet - a memo, no funds move, nothing broadcast - and then the phone stops being the thing that watches the market."
 

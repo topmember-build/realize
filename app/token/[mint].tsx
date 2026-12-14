@@ -15,6 +15,7 @@ import { Attribution } from '@/features/realize/attribution'
 import { GhostButton, PrimaryButton, SectionLabel } from '@/features/realize/button'
 import { C, R, S, tabular } from '@/features/realize/theme'
 import { pct, shortAddress, usd } from '@/lib/realize/format'
+import { EXIT_TARGETS, targetFor } from '@/lib/realize/targets'
 import { armAlert, fetchWatches } from '@/lib/realize/api'
 import { fetchSellQuote } from '@/lib/realize/jupiter'
 import { exitScoreLabel } from '@/lib/realize/model'
@@ -25,13 +26,20 @@ export default function TokenScreen() {
   const { account, sendTransactions, signTransaction } = useSeekerWallet()
   const { getExplorerUrl } = useNetwork()
   const { portfolio, isLoading } = usePortfolio(account?.address)
-  const [armed, setArmed] = useState<{ signature?: string; broadcast?: boolean; synced: boolean } | null>(null)
+  const [armed, setArmed] = useState<{
+    signature?: string
+    broadcast?: boolean
+    synced: boolean
+    target: number
+  } | null>(null)
   const [firedAt, setFiredAt] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [targetPct, setTargetPct] = useState<number>(0.5)
 
   const position = useMemo(() => portfolio?.positions.find((p) => p.mint === mint), [portfolio, mint])
   const wallet = account ? String(account.address) : portfolio?.wallet
-  const targetRealUsd = position ? Math.max(50, Math.round(position.realUsd * 2)) : 0
+  const targetRealUsd = position ? targetFor(position.paperUsd, targetPct) : 0
+  const targetMet = Boolean(position && position.realUsd >= targetRealUsd)
 
   const venue = useQuery({
     queryKey: ['venue', mint, position?.amount],
@@ -122,7 +130,7 @@ export default function TokenScreen() {
         amount: position!.amount,
         ...(signature ? { signature } : {}),
       })
-      setArmed({ signature, broadcast, synced: result.synced })
+      setArmed({ signature, broadcast, synced: result.synced, target: targetRealUsd })
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
     } catch (error) {
       Alert.alert('Could not arm the alert', error instanceof Error ? error.message : String(error))
@@ -260,6 +268,39 @@ export default function TokenScreen() {
             <Text style={styles.strong}>{usd(targetRealUsd)}</Text> for real. With Firebase configured the alert arrives
             as a notification; without it, this screen updates and the plan is still stored on the proxy.
           </Text>
+
+          <View style={styles.targetRow}>
+            {EXIT_TARGETS.map((fraction) => {
+              const selected = Math.abs(targetPct - fraction) < 0.001
+              const amount = targetFor(position.paperUsd, fraction)
+              return (
+                <Pressable
+                  key={fraction}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`Target ${Math.round(fraction * 100)} percent of paper value, ${usd(amount)}`}
+                  disabled={busy}
+                  onPress={() => setTargetPct(fraction)}
+                  style={[styles.targetChip, selected && styles.targetChipOn]}
+                >
+                  <Text style={[styles.targetPct, selected && styles.targetPctOn]}>{Math.round(fraction * 100)}%</Text>
+                  <Text
+                    style={[styles.targetUsd, selected && styles.targetUsdOn]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {usd(amount)}
+                  </Text>
+                </Pressable>
+              )
+            })}
+          </View>
+          <Text style={styles.targetNote}>
+            {targetMet
+              ? 'Already above this target — the next five-minute check fires it.'
+              : `Today's exit is ${usd(position.realUsd)} — this target needs ${usd(targetRealUsd - position.realUsd)} more.`}
+          </Text>
+
           {armed ? (
             <View style={styles.armedBox}>
               <Text style={styles.armedTitle}>Exit plan armed.</Text>
@@ -272,7 +313,7 @@ export default function TokenScreen() {
                 {armed.synced
                   ? firedAt
                     ? `Triggered at ${new Date(firedAt).toLocaleTimeString()} — the exit is above your target now.`
-                    : 'The watcher checks every five minutes; leave this screen open and it will update here.'
+                    : `Watching for ${usd(armed.target)} on the next five-minute check.`
                   : 'Start the proxy to arm the watcher.'}
               </Text>
               {armed.signature && armed.broadcast ? (
@@ -288,7 +329,7 @@ export default function TokenScreen() {
           ) : null}
           <View style={{ marginTop: S.md }}>
             <PrimaryButton
-              title={account ? 'Arm exit plan' : 'Connect a wallet to arm'}
+              title={account ? `Arm exit plan · ${usd(targetRealUsd)}` : 'Connect a wallet to arm'}
               loading={busy}
               disabled={!account}
               onPress={() => {
@@ -393,6 +434,24 @@ const styles = StyleSheet.create({
   screen: { backgroundColor: C.bg, flex: 1 },
   strong: { color: C.text, fontWeight: '800' },
   symbol: { color: C.text, fontSize: 19, fontWeight: '800' },
+  targetChip: {
+    alignItems: 'center',
+    backgroundColor: C.surfaceAlt,
+    borderColor: C.border,
+    borderRadius: R.md,
+    borderWidth: 1,
+    flex: 1,
+    gap: 2,
+    paddingHorizontal: 4,
+    paddingVertical: 8,
+  },
+  targetChipOn: { backgroundColor: C.realDim, borderColor: C.real + '66' },
+  targetNote: { color: C.faint, fontSize: 10, lineHeight: 15, marginTop: S.sm },
+  targetPct: { color: C.muted, fontSize: 12, fontWeight: '800' },
+  targetPctOn: { color: C.real },
+  targetRow: { flexDirection: 'row', gap: S.sm, marginTop: S.md },
+  targetUsd: { color: C.faint, fontSize: 10, fontWeight: '700', ...tabular },
+  targetUsdOn: { color: C.real },
   tokenHead: { alignItems: 'center', flexDirection: 'row', gap: S.md, paddingVertical: S.xs },
   topBar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', paddingVertical: S.sm },
   topTitle: { color: C.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.6 },

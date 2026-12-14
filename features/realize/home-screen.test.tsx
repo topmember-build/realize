@@ -10,6 +10,7 @@ import { createSeekerWalletMock, renderWithProviders, TEST_ADDRESS } from '@/tes
 const wallet = vi.hoisted(() => ({ current: null as ReturnType<typeof createSeekerWalletMock> | null }))
 const api = vi.hoisted(() => ({
   fetchPortfolio: vi.fn(),
+  fetchWatches: vi.fn(),
 }))
 
 vi.mock('@/components/seeker-wallet-provider', async (importOriginal) => ({
@@ -20,6 +21,7 @@ vi.mock('@/components/seeker-wallet-provider', async (importOriginal) => ({
 vi.mock('@/lib/realize/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/realize/api')>()),
   fetchPortfolio: api.fetchPortfolio,
+  fetchWatches: api.fetchWatches,
 }))
 
 vi.mock('@/features/realize/use-push', () => ({ usePushRegistration: () => {} }))
@@ -45,6 +47,8 @@ describe('HomeScreen', () => {
   beforeEach(async () => {
     wallet.current = createSeekerWalletMock()
     api.fetchPortfolio.mockReset()
+    api.fetchWatches.mockReset()
+    api.fetchWatches.mockResolvedValue([])
     await AsyncStorage.clear()
   })
 

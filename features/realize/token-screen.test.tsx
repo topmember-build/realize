@@ -60,4 +60,16 @@ describe('TokenScreen', () => {
     expect(api.armAlert.mock.calls[0][0]).toMatchObject({ symbol: 'TRLLN', wallet: TEST_ADDRESS })
     expect(await screen.findByText(/Exit plan armed/)).toBeTruthy()
   })
+
+  it('lets the reader pick the exit target instead of guessing one', async () => {
+    const screen = await renderWithProviders(<TokenScreen />)
+
+    // 25% of $8,200 paper value, not a multiple of today's estimate.
+    await fireEvent.press(await screen.findByRole('button', { name: /Target 25 percent/i }))
+
+    const arm = await screen.findByRole('button', { name: /Arm exit plan · \$2,050/ })
+    await fireEvent.press(arm)
+
+    expect(api.armAlert.mock.calls[0][0]).toMatchObject({ targetRealUsd: 2050 })
+  })
 })

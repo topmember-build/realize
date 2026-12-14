@@ -21,7 +21,7 @@ the same pass.
 | 2 | Open the worst token (largest gap, TRLLN in the demo) | Slider, 10/25/50/100 buttons, pool list with depth and "deepest" tag, signals in plain language | Screenshot `slider.png` |
 | 3 | Tap 100%, then drag to 10% and back | Dollars fall as size grows; the "under 2% impact" pill never lies about the size | Video clip 0:15–0:35 |
 | 4 | Tap **Connect** → approve in the wallet | Address appears; balances replace the demo without a blank frame | Video clip 1:15–1:45 |
-| 5 | Open a live token → **Arm exit plan** → approve | Wallet sheet appears, signature returns; screen says signed, not broadcast; no explorer link unless the wallet fell back to sign-and-send | Video clip |
+| 5 | Open a live token → pick a **25%** target → **Arm exit plan** → approve | Wallet sheet appears, signature returns; screen says signed, not broadcast; no explorer link unless the wallet fell back to sign-and-send | Video clip |
 | 6 | Kill the app and reopen with the wallet still connected | Last real numbers appear immediately with "Showing your last update · refreshing…", then update in place | Screenshot |
 | 7 | Arm a plan already met, wait for the 5-minute cron | Token screen shows `Triggered at HH:MM` without a manual refresh | Video clip 1:45–2:15 |
 | 8 | Turn on airplane mode, reopen the app | Last real numbers marked "Offline copy · updated …" with Retry; **never** the demo wallet over a connected wallet, never a blank screen | Screenshot |

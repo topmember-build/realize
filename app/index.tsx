@@ -8,6 +8,7 @@ import { usePortfolio } from '@/features/realize/use-portfolio'
 import { usePushRegistration } from '@/features/realize/use-push'
 import { HeroCard } from '@/features/realize/hero-card'
 import { PositionRow } from '@/features/realize/position-row'
+import { PlansCard } from '@/features/realize/plans-card'
 import { Attribution } from '@/features/realize/attribution'
 import { SectionLabel } from '@/features/realize/button'
 import { C, R, S } from '@/features/realize/theme'
@@ -96,6 +97,11 @@ export default function HomeScreen() {
                 ) : (
                   <WalletRow account={account.address} onDisconnect={disconnect} />
                 )}
+
+                <PlansCard
+                  wallet={account ? String(account.address) : undefined}
+                  onOpen={(mint) => router.push(`/token/${mint}`)}
+                />
 
                 <SectionLabel right="largest gap first">WHERE THE MONEY GOES</SectionLabel>
                 <View style={styles.list}>

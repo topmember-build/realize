@@ -36,7 +36,7 @@ Three production-only bugs were found this way and fixed: KV rejected a 45-secon
 ## Not yet verified, and it is in the README as such
 
 - Nothing has been rendered on a physical device or emulator: no device here, and this machine cannot run one (no virtualisation).
-- The wallet flow is therefore unproven against a real wallet app. What *is* proven (`features/realize/token-screen.test.tsx`, 84 tests total): both screens mount and render, the demo numbers print, a live empty wallet shows "nothing we can price" rather than an error, and arming calls `signTransaction` once and never `sendTransactions`. The transport itself — Seeker Connect / MWA handing the memo to a wallet app — is the part no test here can reach.
+- The wallet flow is therefore unproven against a real wallet app. What *is* proven (`features/realize/token-screen.test.tsx`, 93 tests total): both screens mount and render, the demo numbers print, a live empty wallet shows "nothing we can price" rather than an error, choosing a target changes the armed threshold, and arming calls `signTransaction` once and never `sendTransactions`. The transport itself — Seeker Connect / MWA handing the memo to a wallet app — is the part no test here can reach.
 - No screenshots, no demo video yet.
 
 ## The demo build, verified on a clean device

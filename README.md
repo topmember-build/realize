@@ -29,7 +29,7 @@ Realize answers one question, in the one place the answer matters:
 - **Two numbers, one screen.** Paper value and realizable value, with the gap called out in plain language.
 - **The liquidity slider.** Drag from 10% to 100% of your position and watch the dollars evaporate. This is the argument, and it is a thumb gesture.
 - **Plain-language risk, not a chart.** No indexed exit, you are bigger than the pool, more than a day of volume, top ten wallets hold 88%, mint authority still live, freeze authority still live, pool is four hours old.
-- **Arm an exit plan.** Sign a memo through Seeker Connect / MWA (signed, not broadcast, so it costs nothing), then the proxy re-prices the position every five minutes and alerts you when the real exit value crosses your target.
+- **Arm an exit plan, with a target you choose.** Sign a memo through Seeker Connect / MWA (signed, not broadcast, so it costs nothing), pick the share of paper value that would make selling worth it — 25%, 50% or 75% — and the proxy re-prices the position every five minutes. Armed plans stay visible on the portfolio, so the loop survives leaving the token screen.
 - **Second opinion.** Ask a live Jupiter route what it would pay for the same sell, and see whether our pool-based estimate was optimistic.
 - **Demo wallet built in.** A judge with an empty wallet still sees the product in five seconds.
 
@@ -177,7 +177,7 @@ cd android && ./gradlew assembleRelease
 
 `EXPO_PUBLIC_REALIZE_API` is baked into the JS at build time, so set it in `.env` (or pass it in the environment) before building for a real phone.
 
-**Download:** [Realize 1.0.3 APK](https://github.com/topmember-build/realize/releases/latest) — install it, allow installs from this source, and it opens on the demo wallet. Android 7.0+, arm64 and x86_64.
+**Download:** [Realize 1.0.4 APK](https://github.com/topmember-build/realize/releases/latest) — install it, allow installs from this source, and it opens on the demo wallet. Android 7.0+, arm64 and x86_64.
 
 Add a `google-services.json` from Firebase if you want production Expo push on Android; without it the app still works and shows alerts as saved locally.
 
@@ -194,6 +194,7 @@ The exact device pass, with pass/fail rows and the captures each step produces, 
 - Holder concentration depends on the CoinGecko info endpoint; we show nothing rather than a guess.
 - `safeExitPct` models one full sale, not a routed, time-sliced exit.
 - Alerts fire on the proxy's 5-minute cron, not tick-by-tick.
+- An exit target is a fixed dollar threshold captured when you arm, and the three choices are shares of paper value at that moment. It does not follow the paper price afterwards; re-arm if the position changes materially.
 - The app keeps the last live snapshot on the phone. A failed refresh shows those real numbers with their age, instead of silently switching a connected wallet to the demo.
 
 ## Credits
