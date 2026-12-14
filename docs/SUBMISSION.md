@@ -7,15 +7,16 @@ Mapped one-to-one to the listing's requirements. Nothing here is optional.
 - [x] Built from the official template: `npx solana-mobile@latest create realize --template gh:solana-mobile/templates/mobile/expo-kit-minimal` (recorded in the README).
 - [x] Native Android. Expo + React Native, no Bubblewrap, no webshell, no PWA.
 - [ ] Connect **and** sign work on a device the judge installs: Seeker Connect → Fake Wallet → arm a plan → signature returned (an explorer link appears when the wallet falls back to sign-and-send).
-- [x] `CG_KEY` is only in `server/.dev.vars` and the Worker's own secret. The header *name* appears in server code; the key must appear nowhere. Check the APK with `scripts/verify-apk.ps1` (it reads the key from `.dev.vars` and searches the bundle and dex), and check history with `git log --all -S"<first 8 characters of the key>"`, which must print nothing. Neither API key is a repository secret, a workflow input or an Actions variable: both are set in the Cloudflare dashboard, so no workflow on the repo can read them out. `git log --all -S"<RPC key>"` also prints nothing, and `.dev.vars` is untracked and ignored.
+- [x] `CG_KEY` is only in `server/.dev.vars` and the Worker's own secret. The header _name_ appears in server code; the key must appear nowhere. Check the APK with `scripts/verify-apk.ps1` (it reads the key from `.dev.vars` and searches the bundle and dex), and check history with `git log --all -S"<first 8 characters of the key>"`, which must print nothing. Neither API key is a repository secret, a workflow input or an Actions variable: both are set in the Cloudflare dashboard, so no workflow on the repo can read them out. `git log --all -S"<RPC key>"` also prints nothing, and `.dev.vars` is untracked and ignored.
 - [x] CoinGecko data attributed on the portfolio, the token screen and the About screen.
 - [x] Deployed and pointed at mainnet: https://realize-proxy.topmemberdidit.workers.dev (`/health` → `{ok, coinGeckoKey, kv}`; `/v1/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263` returns live pools).
 - [x] One track only. This is the Solana Mobile track, not Consumer Apps.
+- [x] Releases signed with one project key, held only in Actions secrets, so a phone can install a newer version over an older one. The gate asserts the APK's signer SHA-256 (`REALIZE_CERT_SHA256`) and fails on a mismatch instead of shipping an APK that cannot upgrade.
 
 ## Deliverables
 
 - [x] Public GitHub repo: https://github.com/topmember-build/realize
-- [x] APK on a GitHub Release, linked from the README: https://github.com/topmember-build/realize/releases/tag/v1.0.5 (`realize-3cf4685.apk`, 106,578,253 bytes, sha256 `dca0e89b6fb388884e2b01e55a064cc7f96c0267e916dc0d32fd747b97f32482`). Gates re-run on the artifact itself: package `com.realize.mobile`, targetSdk 36, arm64-v8a + armeabi-v7a + x86_64, v2 signature, every native module present in the 32-bit folder, bundle contains the live proxy URL and this version's copy, no credential in the bundle. v1.0.4 was 64-bit only and refused to install on a Nokia 2.3 (Android 11, 32-bit OS); that build is deleted so there is one download to choose.
+- [x] APK on a GitHub Release, linked from the README: https://github.com/topmember-build/realize/releases/tag/v1.0.7 (`realize-f07ff27.apk`, 106,584,193 bytes, sha256 `7d4d41c96a21987fc17911e2ae08ee0bdece5c39a86723d787c33de311e17d22`). Gates re-run on the artifact itself: package `com.realize.mobile`, versionCode 7 / versionName 1.0.7, arm64-v8a + armeabi-v7a + x86_64, 30 native libraries in the 32-bit folder, v2 signature, **signer SHA-256 `3ed4bf299690090e1bd355a386aa39ae6c735bfb3db16997e3d0f6da989229fe` — the stable release key**, bundle contains the live proxy URL and this version's copy, no credential in the bundle. v1.0.4 (64-bit only) and v1.0.5/v1.0.6 (ephemeral debug keys, could not upgrade in place) are deleted with their tags, so there is one download to choose and every build from here installs over it.
 - [ ] Demo video, ≤3 minutes, public link, shows the wallet flow. Script: `docs/DEMO.md`.
 - [x] README with setup steps, `.env.example`, "How CoinGecko API is used", "How Solana Mobile is used".
 - [ ] 2–4 screenshots or GIFs in `docs/screenshots/`, and the demo video link in the README — both need a phone, neither has been rendered yet.
@@ -33,15 +34,17 @@ Everything below was run against `https://realize-proxy.topmemberdidit.workers.d
 
 Three production-only bugs were found this way and fixed: KV rejected a 45-second cache TTL (every portfolio request 502'd), the public Solana RPC refuses data-centre IPs (every wallet read as empty), and a cold portfolio took 27.5 s while the app gave up at 7 s.
 
-## Not yet verified, and it is in the README as such
+## What has run on a real phone, and what has not
 
-- Nothing has been rendered on a physical device or emulator: no device here, and this machine cannot run one (no virtualisation).
-- The wallet flow is therefore unproven against a real wallet app. What *is* proven (`features/realize/token-screen.test.tsx`, 93 tests total): both screens mount and render, the demo numbers print, a live empty wallet shows "nothing we can price" rather than an error, choosing a target changes the armed threshold, and arming calls `signTransaction` once and never `sendTransactions`. The transport itself — Seeker Connect / MWA handing the memo to a wallet app — is the part no test here can reach.
-- No screenshots, no demo video yet.
+- **Rendered on hardware (2026-12-14).** Nokia 2.3 (TA-1206), Android 11, a 32-bit OS on 64-bit silicon, screen recording 34 s long. On `realize-3cf4685.apk` (v1.0.5): the APK installed, launched without a crash, rendered the demo wallet (**$18,535.88 paper / $6,065.16 realizable, 67% gap, 7 positions**), scrolled the position list, opened About with the CoinGecko attribution, and tapped **Connect with Seeker**. The first build (v1.0.4) was 64-bit only and Android refused it with "App not installed"; v1.0.5 added `armeabi-v7a`, which is what made the install succeed.
+- **The wallet step dead-ended on that phone, and that is fixed but not yet re-filmed.** Tapping Connect showed the SDK's own sheet — "We can't find your Seeker. Make sure your Seeker wallet is set up and try again." with only Close — because no Solana Mobile Wallet Adapter wallet is installed on the device. v1.0.6 asks the transport which wallet a connection would reach before launching anything and shows a named state with store links, a _Connect anyway_ path and a re-check button. That state is covered by tests (`features/realize/home-screen.test.tsx`), not yet by a device recording.
+- **Not yet proven on a device:** connect and sign with a real wallet app (the hard gate above), the liquidity slider and target chips on the token screen, arming a plan, the exit-plans card, airplane-mode reload, and the watcher trigger. The tooling is ready: install Phantom or Fake Wallet on the phone and run `docs/DEVICE-QA.md`.
+- **What tests do prove** (`features/realize/token-screen.test.tsx`, `home-screen.test.tsx`, 107 tests total): both screens mount and render, the demo numbers print, a live empty wallet shows "nothing we can price" rather than an error, choosing a target changes the armed threshold, arming calls `signTransaction` once and never `sendTransactions`, and a phone that reports no wallet gets the install card. The transport itself — MWA handing the memo to a wallet app — is the part no test here can reach.
+- No screenshots yet; the 34 s recording is raw footage, not the 3-minute demo.
 
 ## The device pass to run before submitting
 
-Not yet executed: no Android device has been available. This is the script that turns the unchecked boxes above into evidence.
+Partly executed on 2026-12-14 on a Nokia 2.3 (steps 1 and 10, and the old dead-end at step 4); steps 2–3 and 5–9 still need a wallet app installed on the phone. This is the script that turns the unchecked boxes above into evidence.
 
 1. Fresh emulator with **Fake Wallet** installed and funded.
 2. Install the release APK.

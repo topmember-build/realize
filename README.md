@@ -186,7 +186,7 @@ Add a `google-services.json` from Firebase if you want production Expo push on A
 
 ## Demo video
 
-The three-minute walkthrough follows `docs/DEMO.md`: the demo wallet's two numbers, a connected wallet, the exit slider end to end, the pool depth behind the number, and a signed exit plan. It is captured from the release APK on a physical device and linked from the hackathon submission.
+The three-minute walkthrough follows `docs/DEMO.md`: the demo wallet's two numbers, a connected wallet, the exit slider end to end, the pool depth behind the number, and a signed exit plan. It is recorded from the release APK on a physical device and linked from the hackathon submission. The first 34 seconds of raw footage (Nokia 2.3, Android 11) already show the install, launch, demo numbers and About screen, and are written up in `docs/SUBMISSION.md`.
 
 The exact device pass, with pass/fail rows and the captures each step produces, is in [`docs/DEVICE-QA.md`](docs/DEVICE-QA.md).
 
