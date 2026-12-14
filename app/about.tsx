@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
+import Constants from 'expo-constants'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { C, R, S, tabular } from '@/features/realize/theme'
 import { Attribution } from '@/features/realize/attribution'
@@ -108,16 +109,16 @@ export default function AboutScreen() {
 
         <Text style={styles.h2}>What this is not</Text>
         <Text style={styles.body}>
-          Not a quote, not financial advice, and not a promise that the pools will be there in an hour. Liquidity
-          moves faster than price. We show the risk signals we can verify — mint and freeze authorities, holder
-          concentration, pool age, buy and sell pressure — and we say when we cannot see an exit at all.
+          Not a quote, not financial advice, and not a promise that the pools will be there in an hour. Liquidity moves
+          faster than price. We show the risk signals we can verify — mint and freeze authorities, holder concentration,
+          pool age, buy and sell pressure — and we say when we cannot see an exit at all.
         </Text>
 
         <Text style={styles.h2}>The wallet flow</Text>
         <Text style={styles.body}>
           Arming an exit plan signs a memo transaction through Seeker Connect or Mobile Wallet Adapter. Nothing is
-          broadcast and no funds move; the signature is your proof of intent. Push alerts are sent by the proxy,
-          which is also where the CoinGecko key lives so it never ships inside the APK.
+          broadcast and no funds move; the signature is your proof of intent. Push alerts are sent by the proxy, which
+          is also where the CoinGecko key lives so it never ships inside the APK.
         </Text>
 
         <Text style={styles.h2}>Data</Text>
@@ -140,13 +141,18 @@ export default function AboutScreen() {
         <ProxyCheck />
 
         <Attribution />
+
+        <Text style={styles.version}>
+          Version {Constants.nativeAppVersion ?? Constants.expoConfig?.version ?? 'unknown'}
+        </Text>
       </ScrollView>
     </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
-  back: { color: C.text, fontSize: 28, fontWeight: '700', height: 28, lineHeight: 28 },  body: { color: C.muted, fontSize: 14, lineHeight: 21 },
+  back: { color: C.text, fontSize: 28, fontWeight: '700', height: 28, lineHeight: 28 },
+  body: { color: C.muted, fontSize: 14, lineHeight: 21 },
   box: {
     backgroundColor: C.surface,
     borderColor: C.border,
@@ -173,4 +179,5 @@ const styles = StyleSheet.create({
   steps: { gap: S.md },
   topBar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', paddingVertical: S.sm },
   topTitle: { color: C.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.6 },
+  version: { color: C.faint, fontSize: 10, marginTop: S.md, textAlign: 'center' },
 })
