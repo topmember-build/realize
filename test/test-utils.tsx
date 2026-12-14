@@ -33,6 +33,11 @@ export interface SeekerWalletMockOptions {
   /** Pass `null` to simulate a disconnected wallet. */
   account?: { address: Address; label: string } | null
   /**
+   * What `availability()` reports, or a function that rejects to simulate a
+   * transport that cannot answer at all.
+   */
+  availability?: 'certified' | 'other' | 'none' | (() => Promise<'certified' | 'other' | 'none'>)
+  /**
    * Reject RPC reads once this many sends have succeeded. `0` fails the first read, `1` lets the
    * first read succeed and fails every refetch after it.
    */
@@ -48,6 +53,7 @@ export interface SeekerWalletMockOptions {
  */
 export function createSeekerWalletMock({
   account,
+  availability,
   balance = 1_500_000_000n,
   failRpcAfter,
 }: SeekerWalletMockOptions = {}) {
@@ -66,6 +72,9 @@ export function createSeekerWalletMock({
 
   return {
     account: account === undefined ? { address: TEST_ADDRESS, label: 'Test Wallet' } : account,
+    availability: vi.fn(
+      typeof availability === 'function' ? availability : () => Promise.resolve(availability ?? 'certified'),
+    ),
     chain: 'solana:devnet',
     client: {
       rpc: {

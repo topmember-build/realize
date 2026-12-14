@@ -32,6 +32,7 @@ Realize answers one question, in the one place the answer matters:
 - **Arm an exit plan, with a target you choose.** Sign a memo through Seeker Connect / MWA (signed, not broadcast, so it costs nothing), pick the share of paper value that would make selling worth it — 25%, 50% or 75% — and the proxy re-prices the position every five minutes. Armed plans stay visible on the portfolio, so the loop survives leaving the token screen.
 - **Second opinion.** Ask a live Jupiter route what it would pay for the same sell, and see whether our pool-based estimate was optimistic.
 - **Demo wallet built in.** A judge with an empty wallet still sees the product in five seconds.
+- **A phone with no wallet app is told why.** Before opening anything, the app asks the transport which wallet a connection would reach. With none, it names the two stores, keeps a _Connect anyway_ path, and leaves the demo wallet running — instead of a bottom sheet that only says Close.
 
 ## Why it only makes sense on a phone
 
@@ -73,13 +74,13 @@ That runs token lookup, balances, pools and the exit model against live CoinGeck
 
 The data is the product: without pools there is no exit price.
 
-| Endpoint | What it decides |
-|---|---|
-| `GET /onchain/networks/solana/tokens/multi/{addresses}` | The price for tokens that will never appear in the 21k coin list. Batched, 30 at a time. |
-| `GET /onchain/networks/solana/tokens/{address}/pools` | **The whole product.** Pool depth, volume, buy/sell counts, pool age → the slippage curve. |
-| `GET /onchain/networks/solana/tokens/{address}/info` | Top-10 holder concentration, mint and freeze authority, honeypot flag and deployer holding. A honeypot is priced at $0, because a token you cannot sell has no exit. |
-| `GET /onchain/simple/networks/solana/token_price/{addresses}` | Fallback price source when the multi endpoint is unavailable. |
-| `GET /onchain/networks/solana/tokens/{address}/trades` | Wired in the probe script for sell-pressure analysis; not required by the model. |
+| Endpoint                                                      | What it decides                                                                                                                                                      |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /onchain/networks/solana/tokens/multi/{addresses}`       | The price for tokens that will never appear in the 21k coin list. Batched, 30 at a time.                                                                             |
+| `GET /onchain/networks/solana/tokens/{address}/pools`         | **The whole product.** Pool depth, volume, buy/sell counts, pool age → the slippage curve.                                                                           |
+| `GET /onchain/networks/solana/tokens/{address}/info`          | Top-10 holder concentration, mint and freeze authority, honeypot flag and deployer holding. A honeypot is priced at $0, because a token you cannot sell has no exit. |
+| `GET /onchain/simple/networks/solana/token_price/{addresses}` | Fallback price source when the multi endpoint is unavailable.                                                                                                        |
+| `GET /onchain/networks/solana/tokens/{address}/trades`        | Wired in the probe script for sell-pressure analysis; not required by the model.                                                                                     |
 
 All five paths above were verified against a live Analyst key (200 + recorded shapes) on 12 Dec 2026; `npm run probe` re-checks them for any key in under a minute.
 
@@ -177,7 +178,7 @@ cd android && ./gradlew assembleRelease
 
 `EXPO_PUBLIC_REALIZE_API` is baked into the JS at build time, so set it in `.env` (or pass it in the environment) before building for a real phone.
 
-**Download:** [Realize 1.0.5 APK](https://github.com/topmember-build/realize/releases/latest) — install it, allow installs from this source, and it opens on the demo wallet. Android 7.0+, arm64, 32-bit ARM and x86_64.
+**Download:** [Realize 1.0.6 APK](https://github.com/topmember-build/realize/releases/latest) - install it, allow installs from this source, and it opens on the demo wallet. Android 7.0+, arm64, 32-bit ARM and x86_64.
 
 Add a `google-services.json` from Firebase if you want production Expo push on Android; without it the app still works and shows alerts as saved locally.
 

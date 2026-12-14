@@ -17,6 +17,7 @@ import { C, R, S, tabular } from '@/features/realize/theme'
 import { pct, shortAddress, usd } from '@/lib/realize/format'
 import { EXIT_TARGETS, targetFor } from '@/lib/realize/targets'
 import { armAlert, fetchWatches } from '@/lib/realize/api'
+import { describeWalletFailure, walletErrorCode } from '@/lib/realize/wallet-connect'
 import { fetchSellQuote } from '@/lib/realize/jupiter'
 import { exitScoreLabel } from '@/lib/realize/model'
 
@@ -133,7 +134,13 @@ export default function TokenScreen() {
       setArmed({ signature, broadcast, synced: result.synced, target: targetRealUsd })
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
     } catch (error) {
-      Alert.alert('Could not arm the alert', error instanceof Error ? error.message : String(error))
+      // A wallet that refused is not a proxy failure; say which one happened.
+      if (walletErrorCode(error)) {
+        const failure = describeWalletFailure(error)
+        Alert.alert(failure.title, failure.body)
+      } else {
+        Alert.alert('Could not arm the alert', error instanceof Error ? error.message : String(error))
+      }
     } finally {
       setBusy(false)
     }

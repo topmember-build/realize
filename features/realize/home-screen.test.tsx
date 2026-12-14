@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { Text } from 'react-native'
+import { fireEvent } from '@testing-library/react-native'
+import { Alert, Text } from 'react-native'
 import HomeScreen from '@/app/index'
 import { DEMO_PAYLOAD } from '@/lib/realize/demo'
 import { createSeekerWalletMock, renderWithProviders, TEST_ADDRESS } from '@/test/test-utils'
@@ -32,7 +33,13 @@ vi.mock('expo-router', () => ({
 }))
 
 vi.mock('@solana-mobile/seeker-connect-react-native', () => ({
-  SeekerConnectButton: () => null,
+  // The real button is a native view; this stand-in keeps the press handler and
+  // the testID the screen assigns to it.
+  SeekerConnectButton: ({ onPress, testID }: { onPress?: () => void; testID?: string }) => (
+    <Text testID={testID} onPress={onPress}>
+      Connect with Seeker
+    </Text>
+  ),
 }))
 
 const DEMO = {
@@ -104,5 +111,47 @@ describe('HomeScreen', () => {
     expect(await screen.findByText(/18,535/)).toBeTruthy()
     expect(screen.getByText(/Offline copy/)).toBeTruthy()
     expect(screen.queryByText(/Live data unavailable/)).toBeNull()
+  })
+
+  // A phone with no wallet app used to get the SDK's own sheet: "we can't find
+  // your Seeker", one Close button, no way forward.
+  it('explains a phone with no wallet instead of opening a dead end', async () => {
+    wallet.current = createSeekerWalletMock({ account: null, availability: 'none' })
+
+    const screen = await renderWithProviders(<HomeScreen />)
+
+    expect(await screen.findByText('No wallet app on this phone')).toBeTruthy()
+    expect(screen.getByText(/Get Phantom/)).toBeTruthy()
+    expect(screen.getByText(/Get Solflare/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /check again/i })).toBeTruthy()
+    expect(screen.queryByTestId('connect-with-seeker')).toBeNull()
+  })
+
+  it('keeps the normal connect button when the transport cannot answer', async () => {
+    wallet.current = createSeekerWalletMock({
+      account: null,
+      availability: () => Promise.reject(new Error('native module missing')),
+    })
+
+    const screen = await renderWithProviders(<HomeScreen />)
+
+    expect(await screen.findByText('This is a demo wallet')).toBeTruthy()
+    expect(screen.getByTestId('connect-with-seeker')).toBeTruthy()
+  })
+
+  it('turns a refused connect into the reason and the fix', async () => {
+    const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => {})
+    wallet.current = createSeekerWalletMock({ account: null })
+    wallet.current.connect.mockRejectedValue(Object.assign(new Error('none found'), { code: 'no-wallet-found' }))
+
+    const screen = await renderWithProviders(<HomeScreen />)
+    await fireEvent.press(await screen.findByTestId('connect-with-seeker'))
+
+    expect(alert).toHaveBeenCalledOnce()
+    const [title, body, buttons] = alert.mock.calls[0]
+    expect(title).toBe('No wallet app on this phone')
+    expect(body).toMatch(/Phantom/)
+    expect((buttons ?? []).map((b) => b.text)).toContain('Get Phantom')
+    alert.mockRestore()
   })
 })

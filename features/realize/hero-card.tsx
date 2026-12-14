@@ -51,7 +51,7 @@ export function HeroCard({ summary, source }: { summary: PortfolioSummary; sourc
 
       <Text style={styles.verdict}>
         <Text style={styles.verdictStrong}>{pct(missing)} </Text>
-        of this balance is not liquidity.
+        of this balance cannot be sold at today&apos;s prices.
       </Text>
 
       <View style={styles.footerRow}>
@@ -145,7 +145,8 @@ const styles = StyleSheet.create({
   real: { color: C.real, flexShrink: 1, fontSize: 54, fontWeight: '800', letterSpacing: -2.4, ...tabular },
   realRow: { alignItems: 'center', flexDirection: 'row', gap: S.sm, marginTop: 2 },
   row: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  rule: { backgroundColor: C.border, height: 1, marginBottom: 14, marginTop: 16 },  track: {
+  rule: { backgroundColor: C.border, height: 1, marginBottom: 14, marginTop: 16 },
+  track: {
     backgroundColor: C.surfaceAlt,
     borderRadius: R.pill,
     height: 6,
