@@ -15,7 +15,7 @@ Mapped one-to-one to the listing's requirements. Nothing here is optional.
 ## Deliverables
 
 - [x] Public GitHub repo: https://github.com/topmember-build/realize
-- [x] APK on a GitHub Release, linked from the README: https://github.com/topmember-build/realize/releases/tag/v1.0.2 (`realize-b5bc529.apk`, 79 MB). Gates re-run on the artifact itself: package `com.realize.mobile`, targetSdk 36, arm64-v8a + x86_64, v2 signature, bundle contains the live proxy URL and this version's copy, no credential in the bundle.
+- [x] APK on a GitHub Release, linked from the README: https://github.com/topmember-build/realize/releases/tag/v1.0.3 (`realize-7d02a7c.apk`, 82,829,791 bytes). Gates re-run on the artifact itself: package `com.realize.mobile`, targetSdk 36, arm64-v8a + x86_64, v2 signature, bundle contains the live proxy URL and this version's copy, no credential in the bundle.
 - [ ] Demo video, ≤3 minutes, public link, shows the wallet flow. Script: `docs/DEMO.md`.
 - [x] README with setup steps, `.env.example`, "How CoinGecko API is used", "How Solana Mobile is used".
 - [ ] 2–4 screenshots or GIFs in `docs/screenshots/`, and the demo video link in the README — both need a phone, neither has been rendered yet.
@@ -27,6 +27,7 @@ Everything below was run against `https://realize-proxy.topmemberdidit.workers.d
 - `GET /health` → `{ok:true, coinGeckoKey:true, kv:true, rpc:"mainnet.helius-rpc.com"}`.
 - `GET /v1/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263` → live BONK price and six indexed pools.
 - `GET /v1/portfolio?wallet=<a real whale>` → **$88,707,814 on paper, $6,497,098 realizable (−92.7%)**, 14 balances, 14 priced tokens, every one with pools. Reproduce with `npm run check:live -- <wallet>` in `server/`.
+- Stale-while-revalidate, measured: a warm portfolio answered in 0.84 s; after the 90 s fresh TTL, the same request answered in 0.68 s with `x-realize-cache: stale` while the refresh wrote a newer `asOf` behind it.
 - `POST /v1/watch` then the **production cron** (`*/5 * * * *`) fired it: `lastFiredAt` appeared in KV about three minutes later. The watcher is not a local-only feature.
 - The deployed APK's JS bundle contains the proxy URL and no CoinGecko credential (`scripts/verify-apk.ps1`, `Gate the APK` in CI).
 
