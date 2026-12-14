@@ -39,7 +39,9 @@ Three production-only bugs were found this way and fixed: KV rejected a 45-secon
 - The wallet flow is therefore unproven against a real wallet app. What *is* proven (`features/realize/token-screen.test.tsx`, 93 tests total): both screens mount and render, the demo numbers print, a live empty wallet shows "nothing we can price" rather than an error, choosing a target changes the armed threshold, and arming calls `signTransaction` once and never `sendTransactions`. The transport itself — Seeker Connect / MWA handing the memo to a wallet app — is the part no test here can reach.
 - No screenshots, no demo video yet.
 
-## The demo build, verified on a clean device
+## The device pass to run before submitting
+
+Not yet executed: no Android device has been available. This is the script that turns the unchecked boxes above into evidence.
 
 1. Fresh emulator with **Fake Wallet** installed and funded.
 2. Install the release APK.
