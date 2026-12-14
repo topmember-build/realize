@@ -8,7 +8,7 @@ Realize is a native Android app for Seeker that prices a **full exit** — not a
 
 Track: **Long Tail — Seeker Mobile Apps with CoinGecko Data** (Solana Mobile).
 
-**[Download the APK](https://github.com/topmember-build/realize/releases/latest)** · Android 7.0+ · arm64 · opens on the demo wallet, connect Seeker / Phantom / Solflare to price your own.
+**[Download the APK](https://github.com/topmember-build/realize/releases/latest)** · Android 7.0+ · arm64, 32-bit ARM and x86_64 · opens on the demo wallet, connect Seeker / Phantom / Solflare to price your own.
 
 Live pricing proxy: `https://realize-proxy.topmemberdidit.workers.dev` — open the bare URL for an index, or `/health` for `{ok, coinGeckoKey, kv, rpc}`.
 
@@ -177,7 +177,7 @@ cd android && ./gradlew assembleRelease
 
 `EXPO_PUBLIC_REALIZE_API` is baked into the JS at build time, so set it in `.env` (or pass it in the environment) before building for a real phone.
 
-**Download:** [Realize 1.0.4 APK](https://github.com/topmember-build/realize/releases/latest) — install it, allow installs from this source, and it opens on the demo wallet. Android 7.0+, arm64 and x86_64.
+**Download:** [Realize 1.0.5 APK](https://github.com/topmember-build/realize/releases/latest) — install it, allow installs from this source, and it opens on the demo wallet. Android 7.0+, arm64, 32-bit ARM and x86_64.
 
 Add a `google-services.json` from Firebase if you want production Expo push on Android; without it the app still works and shows alerts as saved locally.
 

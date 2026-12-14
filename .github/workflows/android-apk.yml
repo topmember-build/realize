@@ -77,8 +77,10 @@ jobs:
       - name: Build release APK
         working-directory: android
         env:
-          # Seeker and every modern phone are arm64; x86_64 keeps emulators working.
-          ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a,x86_64
+          # Seeker and every modern phone are arm64; x86_64 keeps emulators
+          # working; armeabi-v7a covers 32-bit Android phones such as the
+          # Nokia 2.3, which is a 32-bit OS on 64-bit silicon.
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a,armeabi-v7a,x86_64
           # Read again by the bundle task, so the URL is baked into the JS.
           EXPO_PUBLIC_REALIZE_API: ${{ inputs.api_url || vars.REALIZE_API_URL }}
         run: |
@@ -137,6 +139,22 @@ jobs:
             echo "::error::unexpected package id"; exit 1; }
           echo "$badging" | grep -q "native-code: .*arm64-v8a" || {
             echo "::error::no arm64-v8a in the APK"; exit 1; }
+          echo "$badging" | grep -q "native-code: .*armeabi-v7a" || {
+            echo "::error::no armeabi-v7a in the APK"; exit 1; }
+          # A 32-bit phone installs only when the ABI folder carries the real
+          # runtime, not just the app's own library.
+          v7a=$(unzip -l "$apk" | grep -c 'lib/armeabi-v7a/.*\.so$' || true)
+          test "$v7a" -ge 5 || {
+            echo "::error::armeabi-v7a has only $v7a native libraries"; exit 1; }
+          echo "armeabi-v7a native libraries: $v7a"
+          # A 32-bit install must carry every native module the 64-bit build
+          # carries; a missing one installs fine and crashes at startup.
+          unzip -l "$apk" | awk '/lib\/arm64-v8a\/[^\/]*\.so$/ {sub(/.*\//,""); print}' | sort -u > "$RUNNER_TEMP/a64.txt"
+          unzip -l "$apk" | awk '/lib\/armeabi-v7a\/[^\/]*\.so$/ {sub(/.*\//,""); print}' | sort -u > "$RUNNER_TEMP/v7.txt"
+          missing=$(comm -23 "$RUNNER_TEMP/a64.txt" "$RUNNER_TEMP/v7.txt")
+          if [ -n "$missing" ]; then
+            echo "::error::32-bit build is missing native libraries: $missing"; exit 1
+          fi
           "$build_tools/apksigner" verify --print-certs "$apk" > apk-signature.txt
           head -3 apk-signature.txt
           echo "package, ABI and signature verified"
@@ -154,7 +172,7 @@ jobs:
           files: out/*.apk
           name: Realize ${{ github.ref_name }}
           body: |
-            **Install:** download the APK below and open it on an Android phone (7.0+, arm64). Allow installs from this source when prompted.
+            **Install:** download the APK below and open it on an Android phone (7.0+, arm64 or 32-bit ARM). Allow installs from this source when prompted.
 
             **Connect:** the app opens on a labelled demo wallet so it is useful immediately. Tap **Connect** and approve in your wallet (Seeker, Phantom, Solflare, Backpack) to price your own balance. Arming an exit plan signs a memo and broadcasts nothing, so it costs no SOL.
 

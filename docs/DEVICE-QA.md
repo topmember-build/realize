@@ -6,7 +6,8 @@ the same pass.
 
 ## Before you start
 
-- Phone: Android 7.0+, arm64 (Seeker, Pixel, Samsung — any is fine).
+- Phone: Android 7.0+, arm64 or 32-bit ARM (the APK carries both; a Nokia
+  2.3-class 32-bit phone is supported).
 - Install **Fake Wallet** from Solana Mobile (or Phantom / Solflare / Backpack).
   Fake Wallet needs no funds: arming signs a memo and broadcasts nothing.
 - Install the release APK from the latest GitHub Release. Allow installs from
