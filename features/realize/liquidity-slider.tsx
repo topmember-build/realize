@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { LayoutChangeEvent, PanResponder, StyleSheet, Text, View } from 'react-native'
+import { LayoutChangeEvent, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native'
 import * as Haptics from 'expo-haptics'
 import type { PositionRealization } from '@/lib/realize/types'
 import { sellProceeds } from '@/lib/realize/model'
@@ -12,7 +12,13 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * The hero interaction: drag how much you would sell and watch the dollars
  * disappear. This is the part that does not work in a screenshot.
  */
-export function LiquiditySlider({ position, onChange }: { position: PositionRealization; onChange?: (fraction: number) => void }) {
+export function LiquiditySlider({
+  position,
+  onChange,
+}: {
+  position: PositionRealization
+  onChange?: (fraction: number) => void
+}) {
   const [fraction, setFraction] = useState(1)
   const widthRef = useRef(1)
   const fractionRef = useRef(1)
@@ -68,6 +74,22 @@ export function LiquiditySlider({ position, onChange }: { position: PositionReal
 
       <View
         style={styles.hitArea}
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel="Amount of this position to sell"
+        accessibilityValue={{
+          min: 1,
+          max: 100,
+          now: Math.round(fraction * 100),
+          text: `${Math.round(fraction * 100)} percent`,
+        }}
+        accessibilityActions={[
+          { name: 'increment', label: 'Sell more' },
+          { name: 'decrement', label: 'Sell less' },
+        ]}
+        onAccessibilityAction={(event) => {
+          apply(fractionRef.current + (event.nativeEvent.actionName === 'increment' ? 0.05 : -0.05))
+        }}
         onLayout={(event: LayoutChangeEvent) => {
           widthRef.current = Math.max(1, event.nativeEvent.layout.width)
         }}
@@ -91,6 +113,36 @@ export function LiquiditySlider({ position, onChange }: { position: PositionReal
         </View>
         <Text style={styles.footText}>ALL</Text>
       </View>
+
+      {/* Sizes, not just a slider: a screenshot has to explain the product
+          without a thumb on it. */}
+      <View style={styles.ladder}>
+        {[0.1, 0.25, 0.5, 1].map((step) => {
+          const selected = Math.abs(fraction - step) < 0.005
+          const stepPaper = position.amount * position.priceUsd * step
+          const stepValue = position.hasPools
+            ? Math.min(sellProceeds(position.amount * step, position.pools), stepPaper)
+            : 0
+          return (
+            <Pressable
+              key={step}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`Sell ${Math.round(step * 100)} percent for ${usd(stepValue)}`}
+              onPress={() => apply(step)}
+              style={[styles.step, selected && styles.stepOn]}
+            >
+              <Text style={[styles.stepPct, selected && styles.stepPctOn]}>
+                {step === 1 ? 'ALL' : `${Math.round(step * 100)}%`}
+              </Text>
+              <Text style={[styles.stepUsd, selected && styles.stepUsdOn]} numberOfLines={1} adjustsFontSizeToFit>
+                {usd(stepValue)}
+              </Text>
+            </Pressable>
+          )
+        })}
+      </View>
+      <Text style={styles.ladderNote}>Tap a size or drag the bar.</Text>
     </View>
   )
 }
@@ -104,8 +156,26 @@ const styles = StyleSheet.create({
   headRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   hitArea: { justifyContent: 'center', marginTop: S.xl, paddingVertical: S.md },
   label: { color: C.faint, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  ladder: { flexDirection: 'row', gap: S.sm, marginTop: S.md },
+  ladderNote: { color: C.faint, fontSize: 10, marginTop: 6 },
   safePill: { backgroundColor: C.surfaceAlt, borderRadius: R.pill, paddingHorizontal: S.md, paddingVertical: S.xs },
   safeText: { color: C.muted, fontSize: 10, fontWeight: '600' },
+  step: {
+    alignItems: 'center',
+    backgroundColor: C.surfaceAlt,
+    borderColor: C.border,
+    borderRadius: R.md,
+    borderWidth: 1,
+    flex: 1,
+    gap: 2,
+    paddingHorizontal: 4,
+    paddingVertical: 7,
+  },
+  stepOn: { backgroundColor: C.realDim, borderColor: C.real + '66' },
+  stepPct: { color: C.faint, fontSize: 10, fontWeight: '800', letterSpacing: 0.4 },
+  stepPctOn: { color: C.real },
+  stepUsd: { color: C.muted, fontSize: 11, fontWeight: '700', ...tabular },
+  stepUsdOn: { color: C.real },
   sub: { color: C.muted, fontSize: 12, marginTop: 2, ...tabular },
   thumb: {
     backgroundColor: C.text,

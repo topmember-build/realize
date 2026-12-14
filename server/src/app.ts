@@ -65,13 +65,36 @@ app.get('/health', (c) =>
 app.get('/v1/portfolio', async (c) => {
   const wallet = c.req.query('wallet')
   if (!isAddress(wallet)) return c.json({ error: 'wallet must be a base58 Solana address' }, 400)
+  const freshKey = `pf:${wallet}`
+  const staleKey = `pf:stale:${wallet}`
   try {
-    const cacheKey = `pf:${wallet}`
-    const cached = await getCached<Awaited<ReturnType<typeof buildPortfolio>>>(c.env, cacheKey)
+    const cached = await getCached<Awaited<ReturnType<typeof buildPortfolio>>>(c.env, freshKey)
     if (cached) return c.json(cached)
+
+    // A cold portfolio can take 27 s on the Worker. If a recent copy exists,
+    // answer with it immediately and refresh behind the response rather than
+    // making the reader wait; the payload's asOf makes the age visible in the
+    // app, which labels a failed refresh as an offline copy.
+    const stale = await getCached<Awaited<ReturnType<typeof buildPortfolio>>>(c.env, staleKey)
+    if (stale) {
+      const refresh = (async () => {
+        const payload = await buildPortfolio(c.env, wallet)
+        await Promise.all([putCached(c.env, freshKey, payload, 90), putCached(c.env, staleKey, payload, 24 * 60 * 60)])
+      })().catch((error) => console.error('portfolio refresh failed', error))
+      try {
+        c.executionCtx.waitUntil(refresh)
+      } catch {
+        // The local Node shim has no ExecutionContext. The promise is already
+        // running, so there is nothing else to await here.
+        void refresh
+      }
+      c.header('x-realize-cache', 'stale')
+      return c.json(stale)
+    }
+
     const payload = await buildPortfolio(c.env, wallet)
     // 90 s: the app's staleTime is 45 s, and KV refuses anything under 60 s.
-    await putCached(c.env, cacheKey, payload, 90)
+    await Promise.all([putCached(c.env, freshKey, payload, 90), putCached(c.env, staleKey, payload, 24 * 60 * 60)])
     return c.json(payload)
   } catch (error) {
     console.error('portfolio failed', error)
@@ -158,10 +181,7 @@ export async function runWatcher(env: Env): Promise<void> {
     try {
       const token = await buildToken(env, mint)
       for (const rule of mintRules) {
-        const realizable = Math.min(
-          sellProceeds(rule.amount ?? 0, token.pools),
-          (rule.amount ?? 0) * token.priceUsd,
-        )
+        const realizable = Math.min(sellProceeds(rule.amount ?? 0, token.pools), (rule.amount ?? 0) * token.priceUsd)
         if (realizable < (rule.targetRealUsd ?? Infinity)) continue
 
         const tokens = await listPushTokens(env, rule.wallet)

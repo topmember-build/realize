@@ -6,7 +6,7 @@ The video is won in the first 15 seconds and again at the slider. Everything els
 
 1. Install the **release APK** (it already points at the live proxy). No local server needed for the portfolio, the slider or the signals.
 2. A Seeker (or any Android phone) with a wallet that supports MWA — **Fake Wallet** is fine. It needs no SOL: arming signs a memo and broadcasts nothing.
-3. Airplane-mode check: turn Wi-Fi off, reload, and confirm the app falls back to the labelled demo instead of a blank screen.
+3. Airplane-mode check: turn Wi-Fi off, reload, and confirm a previously loaded wallet shows its last real numbers marked as an offline copy (a wallet that never loaded shows labelled demo data instead). Never a blank screen.
 4. For the watcher shot, arm a plan whose target is already met, so the next cron tick fires it (see 1:45 below).
 
 ## Shot list
@@ -73,6 +73,6 @@ Back on the portfolio.
 |---|---|
 | Install the APK with an empty wallet | Demo mode renders the full product |
 | Connect the Fake Wallet and sign | Wallet sheet appears, signature returned, plan armed |
-| Turn off Wi-Fi | Labelled fallback, no crash, no spinner forever |
+| Turn off Wi-Fi | Last real numbers marked as an offline copy, or labelled demo data; no crash, no spinner forever |
 | Open the worst token | Slider is smooth at 1% steps |
 | Tap "About" | Method, limitations and attribution are there |

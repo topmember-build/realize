@@ -19,17 +19,20 @@
     "test:watch": "vitest",
     "web": "expo start --web"
   },
-  "displayName": "Expo Kit Minimal example",
-  "description": "A minimal template for building a Solana mobile app with Expo, React Native, and Solana Kit.",
+  "displayName": "Realize",
+  "description": "Native Android app for Seeker that prices what long-tail Solana tokens are actually worth when you sell, using CoinGecko onchain data.",
   "usecase": "Mobile",
   "keywords": [
+    "solana",
+    "seeker",
+    "coingecko",
     "expo",
     "mobile-wallet-adapter",
     "react-native",
     "solana-kit"
   ],
   "main": "./index.js",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "dependencies": {
     "@expo/metro-runtime": "~58.0.15",
     "@react-native-async-storage/async-storage": "2.2.0",

@@ -1,9 +1,20 @@
 /** Small, dependency-free formatters. Hermes-safe: no Intl required. */
 
 export function usd(value: number, maximumFractionDigits = 2): string {
-  const n = Number.isFinite(value) ? value : 0
+  // A long-tail app cannot round a sub-cent position to "$0.00": that is the
+  // exact number the product exists to expose. Show useful significant digits
+  // below a cent, and never print "-$0.00" for a tiny negative.
+  let n = Number.isFinite(value) ? value : 0
+  if (Math.abs(n) < 1e-8) n = 0
   const sign = n < 0 ? '-' : ''
   const abs = Math.abs(n)
+
+  if (abs > 0 && abs < 0.01) {
+    const digits = Math.min(8, Math.max(2, Math.ceil(-Math.log10(abs)) + 2))
+    const body = abs.toFixed(digits).replace(/0+$/, '').replace(/\.$/, '')
+    return Number(body) === 0 ? '$0.00' : `${sign}$${body}`
+  }
+
   const digits = abs >= 100 ? Math.min(maximumFractionDigits, 2) : maximumFractionDigits
   const [whole, fraction] = abs.toFixed(digits).split('.')
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
@@ -22,7 +33,9 @@ export function usdCompact(value: number): string {
 /** 0.36 -> "36%" ; -0.673 -> "-67.3%" */
 export function pct(value: number, digits = 0): string {
   const n = Number.isFinite(value) ? value : 0
-  return `${(n * 100).toFixed(digits)}%`
+  const text = (n * 100).toFixed(digits)
+  // "-0.0%" reads like a real loss when the number rounded to zero.
+  return `${Number(text) === 0 ? (0).toFixed(digits) : text}%`
 }
 
 export function pctSigned(value: number, digits = 1): string {

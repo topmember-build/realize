@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import type { PositionRealization } from '@/lib/realize/types'
 import { pct, usd } from '@/lib/realize/format'
@@ -17,7 +18,11 @@ export function PositionRow({ position }: { position: PositionRealization }) {
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
     >
       <View style={styles.avatar}>
-        <Text style={styles.avatarText}>{position.symbol.slice(0, 2)}</Text>
+        {position.imageUrl ? (
+          <Image source={{ uri: position.imageUrl }} style={styles.avatarImg} contentFit="cover" transition={120} />
+        ) : (
+          <Text style={styles.avatarText}>{position.symbol.slice(0, 2)}</Text>
+        )}
       </View>
 
       <View style={styles.body}>
@@ -36,7 +41,9 @@ export function PositionRow({ position }: { position: PositionRealization }) {
           <Text style={styles.real}>{usd(position.realUsd)} real</Text>
         </View>
         <View style={styles.track}>
-          <View style={[styles.fill, { width: `${Math.max(1.5, ratio * 100)}%` }, severe && { backgroundColor: C.danger }]} />
+          <View
+            style={[styles.fill, { width: `${Math.max(1.5, ratio * 100)}%` }, severe && { backgroundColor: C.danger }]}
+          />
         </View>
       </View>
     </Pressable>
@@ -52,8 +59,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     height: 40,
     justifyContent: 'center',
+    overflow: 'hidden',
     width: 40,
   },
+  avatarImg: { height: 40, width: 40 },
   avatarText: { color: C.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.4 },
   body: { flex: 1, gap: 4 },
   delta: { fontSize: 12, fontWeight: '700', ...tabular },

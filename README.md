@@ -29,13 +29,13 @@ Realize answers one question, in the one place the answer matters:
 - **Two numbers, one screen.** Paper value and realizable value, with the gap called out in plain language.
 - **The liquidity slider.** Drag from 10% to 100% of your position and watch the dollars evaporate. This is the argument, and it is a thumb gesture.
 - **Plain-language risk, not a chart.** No indexed exit, you are bigger than the pool, more than a day of volume, top ten wallets hold 88%, mint authority still live, freeze authority still live, pool is four hours old.
-- **Arm an exit plan.** Sign a memo through Seeker Connect / MWA (signed, not broadcast, so it costs nothing), then the proxy watches the position in the background and pushes you when the real exit value crosses your target.
+- **Arm an exit plan.** Sign a memo through Seeker Connect / MWA (signed, not broadcast, so it costs nothing), then the proxy re-prices the position every five minutes and alerts you when the real exit value crosses your target.
 - **Second opinion.** Ask a live Jupiter route what it would pay for the same sell, and see whether our pool-based estimate was optimistic.
 - **Demo wallet built in.** A judge with an empty wallet still sees the product in five seconds.
 
 ## Why it only makes sense on a phone
 
-- The core loop is a **push notification**: you cannot watch a chart for the hour when an exit becomes possible. Alert → tap → fingerprint → signed plan.
+- The core loop is a **notification**: you cannot watch a chart for the hour when an exit becomes possible. Alert → tap → approve in the wallet → plan signed.
 - The wallet is on the phone, and signing goes through **Seeker Connect / Mobile Wallet Adapter**.
 - The hero interaction is a **dragged slider**, not a hover tooltip.
 
@@ -91,7 +91,7 @@ CoinGecko data is attributed on every screen that shows a number: "Market data b
 - `@solana-mobile/seeker-connect-react-native` for connect and signing (Mobile Wallet Adapter compatible). Arming a plan builds a memo transaction and asks the wallet to sign it without broadcasting: no fee, no funds move, and an empty demo wallet still works.
 - Balances read over JSON-RPC from both the SPL Token and Token-2022 programs, so long-tail tokens show up.
 - Mint and freeze authority plus decimals come from `getMultipleAccounts` with `jsonParsed`.
-- Alerts are re-priced server-side and delivered as Expo push, deep-linking to `realize://token/<mint>`.
+- Alerts are re-priced server-side on a five-minute cron. Delivery is Expo push when a Firebase config is present; without one the plan is saved locally and the token screen shows when it last fired.
 
 ## Repository
 
@@ -164,7 +164,7 @@ The app ships with a labelled demo wallet, so a build is useful before the proxy
 2. Settings → Secrets and variables → Actions → Variables → `REALIZE_API_URL` = your deployed worker URL.
 3. Actions → **Android APK** → Run workflow, or push a `v*` tag to attach the APK to a release.
 
-The workflow typechecks, runs the model tests, prebuilds, and uploads `realize-<sha>.apk`.
+The workflow typechecks, runs the full test suite, prebuilds, and uploads `realize-<sha>.apk`.
 
 Before handing an APK to anyone, run the gate: `powershell -ExecutionPolicy Bypass -File scripts/verify-apk.ps1 -Apk path\to\app-release.apk`. It prints the package, ABIs and signature, then searches the JS bundle, dex and resources for the real `CG_KEY` from `server/.dev.vars` (not a guess) and exits non-zero if it finds it.
 
@@ -177,17 +177,13 @@ cd android && ./gradlew assembleRelease
 
 `EXPO_PUBLIC_REALIZE_API` is baked into the JS at build time, so set it in `.env` (or pass it in the environment) before building for a real phone.
 
-**Download:** [Realize 1.0.2 APK](https://github.com/topmember-build/realize/releases/latest) — install it, allow installs from this source, and it opens on the demo wallet. Android 7.0+, arm64.
+**Download:** [Realize 1.0.3 APK](https://github.com/topmember-build/realize/releases/latest) — install it, allow installs from this source, and it opens on the demo wallet. Android 7.0+, arm64 and x86_64.
 
 Add a `google-services.json` from Firebase if you want production Expo push on Android; without it the app still works and shows alerts as saved locally.
 
 ## Demo video
 
-`docs/DEMO.md` has the shot list and the 3-minute script. Replace this line with the video link before submitting.
-
-## Screenshots
-
-Drop four captures into `docs/screenshots/` (`portfolio.png`, `slider.png`, `signals.png`, `armed.png`) and link them here.
+The three-minute walkthrough follows `docs/DEMO.md`: the demo wallet's two numbers, a connected wallet, the exit slider end to end, the pool depth behind the number, and a signed exit plan. It is captured from the release APK on a physical device and linked from the hackathon submission.
 
 ## Honest limitations
 
@@ -196,6 +192,7 @@ Drop four captures into `docs/screenshots/` (`portfolio.png`, `slider.png`, `sig
 - Holder concentration depends on the CoinGecko info endpoint; we show nothing rather than a guess.
 - `safeExitPct` models one full sale, not a routed, time-sliced exit.
 - Alerts fire on the proxy's 5-minute cron, not tick-by-tick.
+- The app keeps the last live snapshot on the phone. A failed refresh shows those real numbers with their age, instead of silently switching a connected wallet to the demo.
 
 ## Credits
 

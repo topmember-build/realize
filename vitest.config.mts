@@ -15,6 +15,10 @@ export default defineConfig({
     // Mirrors the `@/*` path alias from tsconfig.json.
     alias: {
       '@': fileURLToPath(new URL('.', import.meta.url)),
+      // expo-image pulls the Expo runtime into the test loader, which cannot
+      // resolve `expo/build/Expo.fx` outside Metro. RN's Image is enough for
+      // the render assertions; the visual props are ignored.
+      'expo-image': 'react-native',
     },
   },
   test: {

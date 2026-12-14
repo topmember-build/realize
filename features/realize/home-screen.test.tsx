@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Text } from 'react-native'
 import HomeScreen from '@/app/index'
+import { DEMO_PAYLOAD } from '@/lib/realize/demo'
 import { createSeekerWalletMock, renderWithProviders, TEST_ADDRESS } from '@/test/test-utils'
 
 // `vi.mock` is hoisted above the imports, so the mock value lives in a mutable
@@ -40,9 +42,10 @@ const DEMO = {
 }
 
 describe('HomeScreen', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     wallet.current = createSeekerWalletMock()
     api.fetchPortfolio.mockReset()
+    await AsyncStorage.clear()
   })
 
   // The app has never been rendered on a device. This is the cheapest check
@@ -52,7 +55,7 @@ describe('HomeScreen', () => {
 
     const screen = await renderWithProviders(<HomeScreen />)
 
-    expect(screen.getByText('This is a demo wallet')).toBeTruthy()
+    expect(await screen.findByText('This is a demo wallet')).toBeTruthy()
     expect(await screen.findByText(/18,535/)).toBeTruthy()
     expect(screen.getByText(/6,065/)).toBeTruthy()
     expect(api.fetchPortfolio).not.toHaveBeenCalled()
@@ -79,5 +82,23 @@ describe('HomeScreen', () => {
 
     expect(await screen.findByText(/Live data unavailable/)).toBeTruthy()
     expect(screen.getByText(/Solana RPC unavailable/)).toBeTruthy()
+  })
+
+  it('keeps the last real snapshot when the network fails', async () => {
+    await AsyncStorage.setItem(
+      `realize:portfolio:v1:${TEST_ADDRESS}`,
+      JSON.stringify({ payload: { ...DEMO_PAYLOAD, wallet: TEST_ADDRESS }, savedAt: '2026-12-14T00:00:00.000Z' }),
+    )
+    api.fetchPortfolio.mockResolvedValue({
+      payload: DEMO,
+      source: 'demo-fallback',
+      error: 'Network request failed',
+    })
+
+    const screen = await renderWithProviders(<HomeScreen />)
+
+    expect(await screen.findByText(/18,535/)).toBeTruthy()
+    expect(screen.getByText(/Offline copy/)).toBeTruthy()
+    expect(screen.queryByText(/Live data unavailable/)).toBeNull()
   })
 })

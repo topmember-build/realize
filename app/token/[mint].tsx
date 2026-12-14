@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useQuery } from '@tanstack/react-query'
@@ -23,7 +24,7 @@ export default function TokenScreen() {
   const { mint } = useLocalSearchParams<{ mint: string }>()
   const { account, sendTransactions, signTransaction } = useSeekerWallet()
   const { getExplorerUrl } = useNetwork()
-  const { portfolio } = usePortfolio(account?.address)
+  const { portfolio, isLoading } = usePortfolio(account?.address)
   const [armed, setArmed] = useState<{ signature?: string; broadcast?: boolean; synced: boolean } | null>(null)
   const [firedAt, setFiredAt] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -69,8 +70,17 @@ export default function TokenScreen() {
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
         <View style={styles.content}>
           <TopBar onBack={() => router.back()} title="Exit detail" />
-          <Text style={styles.empty}>This token is not in the current wallet.</Text>
-          <GhostButton title="Back to portfolio" onPress={() => router.back()} />
+          {isLoading ? (
+            <View style={styles.loadingBox}>
+              <ActivityIndicator color={C.real} />
+              <Text style={styles.empty}>Pricing this position…</Text>
+            </View>
+          ) : (
+            <>
+              <Text style={styles.empty}>This token is not in the current wallet.</Text>
+              <GhostButton title="Back to portfolio" onPress={() => router.back()} />
+            </>
+          )}
         </View>
       </SafeAreaView>
     )
@@ -128,7 +138,11 @@ export default function TokenScreen() {
 
         <View style={styles.tokenHead}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{position.symbol.slice(0, 2)}</Text>
+            {position.imageUrl ? (
+              <Image source={{ uri: position.imageUrl }} style={styles.avatarImg} contentFit="cover" transition={120} />
+            ) : (
+              <Text style={styles.avatarText}>{position.symbol.slice(0, 2)}</Text>
+            )}
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.symbol}>{position.symbol}</Text>
@@ -164,6 +178,38 @@ export default function TokenScreen() {
 
         <LiquiditySlider position={position} />
 
+        <SectionLabel right={portfolio?.source === 'live' ? 'CoinGecko pools' : 'demo pools'}>
+          WHERE THE DEPTH IS
+        </SectionLabel>
+        <View style={styles.card}>
+          {position.pools.length ? (
+            position.pools.slice(0, 3).map((pool, index) => {
+              const share = pool.baseReserve > 0 ? position.amount / pool.baseReserve : 0
+              return (
+                <View key={`${pool.address}-${index}`} style={[styles.poolRow, index > 0 && styles.poolRowDivided]}>
+                  <Text style={styles.poolDex}>
+                    {pool.dex || 'Pool'}
+                    {index === 0 ? ' · deepest' : ''}
+                  </Text>
+                  <Text style={styles.poolMeta}>
+                    {usd(pool.quoteReserveUsd * 2, 0)} depth · you are {pct(share, 1)} of its base reserve
+                  </Text>
+                </View>
+              )
+            })
+          ) : (
+            <Text style={styles.cardBody}>
+              No pool CoinGecko indexes can absorb this token. The wallet still shows a price; there is no exit behind
+              it.
+            </Text>
+          )}
+          <Text style={styles.poolNote}>
+            {portfolio?.source === 'live'
+              ? 'Priced deepest first, after fees. Depth from CoinGecko onchain data.'
+              : 'Illustrative demo data. Connect a wallet to price live pools.'}
+          </Text>
+        </View>
+
         <SectionLabel right="in plain language">WHY THIS NUMBER</SectionLabel>
         <View style={styles.card}>
           {position.signals.length ? (
@@ -186,8 +232,9 @@ export default function TokenScreen() {
                 {venue.data.route.length ? ` · ${venue.data.route.slice(0, 2).join(' → ')}` : ''}
               </Text>
               <Text style={styles.venueDiff}>
-                {venue.data.outAmountUsd >= position.realUsd ? 'Venue beats our estimate' : 'We were more optimistic than the venue'}
-                {' '}
+                {venue.data.outAmountUsd >= position.realUsd
+                  ? 'Venue beats our estimate'
+                  : 'We were more optimistic than the venue'}{' '}
                 ({usd(Math.abs(venue.data.outAmountUsd - position.realUsd))} apart)
               </Text>
             </View>
@@ -210,8 +257,8 @@ export default function TokenScreen() {
           <Text style={styles.cardTitle}>Ping me when the exit opens</Text>
           <Text style={styles.cardBody}>
             We keep watching this position in the background and tell you when it is actually worth at least{' '}
-            <Text style={styles.strong}>{usd(targetRealUsd)}</Text> for real. With Firebase configured the alert
-            arrives as a notification; without it, this screen updates and the plan is still stored on the proxy.
+            <Text style={styles.strong}>{usd(targetRealUsd)}</Text> for real. With Firebase configured the alert arrives
+            as a notification; without it, this screen updates and the plan is still stored on the proxy.
           </Text>
           {armed ? (
             <View style={styles.armedBox}>
@@ -246,7 +293,10 @@ export default function TokenScreen() {
               disabled={!account}
               onPress={() => {
                 if (!account) {
-                  Alert.alert('Connect a wallet', 'Arming an exit signs a memo from your wallet, so we need a signature.')
+                  Alert.alert(
+                    'Connect a wallet',
+                    'Arming an exit signs a memo from your wallet, so we need a signature.',
+                  )
                   return
                 }
                 void arm()
@@ -300,6 +350,7 @@ const styles = StyleSheet.create({
     width: 44,
   },
   avatarText: { color: C.muted, fontSize: 13, fontWeight: '800' },
+  avatarImg: { borderRadius: R.md, height: 44, width: 44 },
   back: { color: C.text, fontSize: 28, fontWeight: '700', height: 28, lineHeight: 28 },
   card: {
     backgroundColor: C.surface,
@@ -318,8 +369,14 @@ const styles = StyleSheet.create({
   good: { color: C.real, fontSize: 13, lineHeight: 19 },
   label: { color: C.faint, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
   link: { color: C.real, fontSize: 12, fontWeight: '700', marginTop: S.xs },
+  loadingBox: { alignItems: 'center', gap: S.md, paddingVertical: S.xl },
   name: { color: C.faint, fontSize: 12, marginTop: 2 },
   paper: { color: C.paper, fontSize: 24, fontWeight: '600', marginTop: 2, ...tabular },
+  poolDex: { color: C.text, fontSize: 12, fontWeight: '700' },
+  poolMeta: { color: C.muted, fontSize: 11, lineHeight: 16, marginTop: 2, ...tabular },
+  poolNote: { color: C.faint, fontSize: 10, lineHeight: 15, marginTop: S.md },
+  poolRow: { paddingVertical: S.sm },
+  poolRowDivided: { borderTopColor: C.border, borderTopWidth: 1 },
   ratioFill: { backgroundColor: C.real, borderRadius: R.pill, bottom: 0, left: 0, position: 'absolute', top: 0 },
   ratioTrack: { backgroundColor: C.surfaceAlt, borderRadius: R.pill, height: 6, marginTop: S.lg },
   real: { color: C.real, fontSize: 40, fontWeight: '800', letterSpacing: -1, ...tabular },

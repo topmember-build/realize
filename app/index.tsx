@@ -11,19 +11,23 @@ import { PositionRow } from '@/features/realize/position-row'
 import { Attribution } from '@/features/realize/attribution'
 import { SectionLabel } from '@/features/realize/button'
 import { C, R, S } from '@/features/realize/theme'
-import { shortAddress } from '@/lib/realize/format'
+import { relativeTime, shortAddress } from '@/lib/realize/format'
 
 export default function HomeScreen() {
   const router = useRouter()
   const { account, connect, disconnect } = useSeekerWallet()
-  const { portfolio, isLoading, isRefetching, refetch, source, error } = usePortfolio(account?.address)
+  const { portfolio, isLoading, isRefetching, refetch, source, error, fromCache, stale, cachedAt } = usePortfolio(
+    account?.address,
+  )
   usePushRegistration(account ? String(account.address) : undefined)
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={C.real} />}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={C.real} />
+        }
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
@@ -36,33 +40,22 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
-        {!account ? (
-          <View style={styles.connectCard}>
-            <Text style={styles.connectTitle}>This is a demo wallet</Text>
-            <Text style={styles.connectBody}>
-              Connect yours and we will show the same two numbers for the tokens you actually hold.
+        {fromCache ? (
+          <View style={[styles.cacheRow, stale && styles.cacheRowStale]}>
+            <Text style={styles.cacheText}>
+              {stale
+                ? `Offline copy · updated ${cachedAt ? relativeTime(cachedAt) : 'recently'}`
+                : 'Showing your last update · refreshing…'}
             </Text>
-            <SeekerConnectButton
-              enabled
-              onPress={() => connect().catch(console.warn)}
-              style={styles.connectButton}
-              testID="connect-with-seeker"
-            />
-            <Text style={styles.connectHint}>Demo wallet works without a wallet app. Live data needs the proxy.</Text>
+            {stale ? (
+              <Pressable accessibilityRole="button" onPress={() => void refetch()} hitSlop={8}>
+                <Text style={styles.cacheAction}>Retry</Text>
+              </Pressable>
+            ) : null}
           </View>
-        ) : (
-          <View style={styles.walletRow}>
-            <View style={styles.walletPill}>
-              <View style={styles.dot} />
-              <Text style={styles.walletText}>{shortAddress(String(account.address), 5)}</Text>
-            </View>
-            <Pressable onPress={() => void disconnect()} accessibilityRole="button">
-              <Text style={styles.disconnect}>Disconnect</Text>
-            </Pressable>
-          </View>
-        )}
+        ) : null}
 
-        {source === 'demo-fallback' && error ? (
+        {source === 'demo-fallback' && error && !fromCache ? (
           <View style={styles.warnCard}>
             <Text style={styles.warnTitle}>Live data unavailable</Text>
             <Text style={styles.warnBody}>
@@ -80,16 +73,29 @@ export default function HomeScreen() {
         ) : (
           <>
             {portfolio.positions.length === 0 ? (
-              <View style={styles.emptyCard}>
-                <Text style={styles.emptyTitle}>Nothing we can price in this wallet</Text>
-                <Text style={styles.emptyBody}>
-                  No SPL token balance above a cent. Connect a different wallet, or open this app without connecting to
-                  see the demo wallet.
-                </Text>
-              </View>
+              <>
+                {!account ? (
+                  <ConnectCard onConnect={() => connect().catch(console.warn)} />
+                ) : (
+                  <WalletRow account={account.address} onDisconnect={disconnect} />
+                )}
+                <View style={styles.emptyCard}>
+                  <Text style={styles.emptyTitle}>Nothing we can price in this wallet</Text>
+                  <Text style={styles.emptyBody}>
+                    No SPL token balance above a cent. Connect a different wallet, or open this app without connecting
+                    to see the demo wallet.
+                  </Text>
+                </View>
+              </>
             ) : (
               <>
                 <HeroCard summary={portfolio.summary} source={portfolio.source} />
+
+                {!account ? (
+                  <ConnectCard onConnect={() => connect().catch(console.warn)} />
+                ) : (
+                  <WalletRow account={account.address} onDisconnect={disconnect} />
+                )}
 
                 <SectionLabel right="largest gap first">WHERE THE MONEY GOES</SectionLabel>
                 <View style={styles.list}>
@@ -103,8 +109,8 @@ export default function HomeScreen() {
             <Pressable style={styles.explainer} onPress={() => router.push('/about')} accessibilityRole="link">
               <Text style={styles.explainerTitle}>How we get this number</Text>
               <Text style={styles.explainerBody}>
-                We price a full exit against the pools CoinGecko indexes on Solana, after slippage and fees. Not a quote,
-                an honest estimate.
+                We price a full exit against the pools CoinGecko indexes on Solana, after slippage and fees. Not a
+                quote, an honest estimate.
               </Text>
               <Text style={styles.explainerLink}>Read the method →</Text>
             </Pressable>
@@ -126,7 +132,48 @@ export default function HomeScreen() {
   )
 }
 
+function ConnectCard({ onConnect }: { onConnect: () => void }) {
+  return (
+    <View style={styles.connectCard}>
+      <Text style={styles.connectTitle}>This is a demo wallet</Text>
+      <Text style={styles.connectBody}>
+        Connect yours and we will show the same two numbers for the tokens you actually hold.
+      </Text>
+      <SeekerConnectButton enabled onPress={onConnect} style={styles.connectButton} testID="connect-with-seeker" />
+      <Text style={styles.connectHint}>Demo wallet works without a wallet app. Live data needs the proxy.</Text>
+    </View>
+  )
+}
+
+function WalletRow({ account, onDisconnect }: { account: string; onDisconnect: () => Promise<void> | void }) {
+  return (
+    <View style={styles.walletRow}>
+      <View style={styles.walletPill}>
+        <View style={styles.dot} />
+        <Text style={styles.walletText}>{shortAddress(account, 5)}</Text>
+      </View>
+      <Pressable onPress={() => void onDisconnect()} accessibilityRole="button">
+        <Text style={styles.disconnect}>Disconnect</Text>
+      </Pressable>
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
+  cacheAction: { color: C.real, fontSize: 11, fontWeight: '800' },
+  cacheRow: {
+    backgroundColor: C.surface,
+    borderColor: C.border,
+    borderRadius: R.md,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: S.md,
+    paddingVertical: S.sm,
+  },
+  cacheRowStale: { borderColor: C.warn + '55', backgroundColor: C.warnDim },
+  cacheText: { color: C.muted, flex: 1, fontSize: 11 },
   connectBody: { color: C.muted, fontSize: 13, lineHeight: 19 },
   connectButton: { height: 48, marginTop: S.xs },
   connectCard: {
@@ -168,7 +215,13 @@ const styles = StyleSheet.create({
   footerLink: { color: C.faint, fontSize: 11 },
   footerText: { color: C.faint, fontSize: 11, lineHeight: 16 },
   header: { alignItems: 'flex-start', flexDirection: 'row', justifyContent: 'space-between', paddingTop: S.sm },
-  list: { backgroundColor: C.surface, borderColor: C.border, borderRadius: R.lg, borderWidth: 1, paddingHorizontal: S.md },
+  list: {
+    backgroundColor: C.surface,
+    borderColor: C.border,
+    borderRadius: R.lg,
+    borderWidth: 1,
+    paddingHorizontal: S.md,
+  },
   loading: { alignItems: 'center', gap: S.md, paddingVertical: S.xxl * 2 },
   loadingText: { color: C.muted, fontSize: 12 },
   method: {
