@@ -2,7 +2,7 @@
   "expo": {
     "name": "Realize",
     "slug": "realize",
-    "version": "1.0.13",
+    "version": "1.0.14",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "realize",
@@ -20,7 +20,7 @@
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "predictiveBackGestureEnabled": false,
       "package": "com.realize.mobile",
-      "versionCode": 13
+      "versionCode": 14
     },
     "web": {
       "output": "static",

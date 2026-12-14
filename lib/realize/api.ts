@@ -36,9 +36,14 @@ async function request<T>(path: string, init?: RequestInit, timeoutMs = TIMEOUT_
   }
 }
 
-function wasCanceled(error: unknown) {
+function wasTransient(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
-  return /cancel|abort|timed?\s?out/i.test(message)
+  // A canceled request is usually our own timeout behind the wallet; a phone on
+  // a moving network also fails to resolve the host for a second at a time. Both
+  // are worth one retry, and both fail fast when the phone is truly offline.
+  return /cancel|abort|timed?\s?out|unknownhost|unable to resolve|no address associated|network request failed|failed to connect/i.test(
+    message,
+  )
 }
 
 export interface PortfolioResult {
@@ -65,7 +70,7 @@ export async function fetchPortfolio(wallet: string): Promise<PortfolioResult> {
   } catch (error) {
     // A timeout while the app was behind the wallet is the common case. The
     // proxy has usually finished by now, so one short retry is warm.
-    if (wasCanceled(error)) {
+    if (wasTransient(error)) {
       try {
         return { payload: await read(RETRY_TIMEOUT_MS), source: 'live' }
       } catch {

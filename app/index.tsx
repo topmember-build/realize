@@ -118,8 +118,7 @@ export default function HomeScreen() {
                 <View style={styles.emptyCard}>
                   <Text style={styles.emptyTitle}>Couldn&apos;t read this wallet</Text>
                   <Text style={styles.emptyBody}>
-                    {error}. The wallet is connected and nothing was lost — the first read of a new wallet can take
-                    longer than the phone waited.
+                    {error}. The wallet is still connected and nothing was lost. Check the connection, then try again.
                   </Text>
                   <PrimaryButton title="Try again" loading={isRefetching} onPress={() => void refetch()} />
                   <Pressable

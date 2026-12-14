@@ -29,7 +29,12 @@ export function PrimaryButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={tone === 'real' ? C.bg : C.text} />
+        // Keep the label: on a phone the spinner alone read as an empty teal
+        // pill, and the person could not tell what they had just pressed.
+        <View style={styles.loadingRow}>
+          <ActivityIndicator color={tone === 'real' ? C.bg : C.text} />
+          <Text style={[styles.primaryText, tone === 'neutral' && { color: C.text }]}>{title}</Text>
+        </View>
       ) : (
         <Text style={[styles.primaryText, tone === 'neutral' && { color: C.text }]}>{title}</Text>
       )}
@@ -39,7 +44,11 @@ export function PrimaryButton({
 
 export function GhostButton({ title, onPress }: { title: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.ghost, pressed && { opacity: 0.6 }]}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.ghost, pressed && { opacity: 0.6 }]}
+    >
       <Text style={styles.ghostText}>{title}</Text>
     </Pressable>
   )
@@ -57,6 +66,7 @@ export function SectionLabel({ children, right }: { children: string; right?: st
 const styles = StyleSheet.create({
   ghost: { alignItems: 'center', paddingVertical: S.md },
   ghostText: { color: C.muted, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
+  loadingRow: { alignItems: 'center', flexDirection: 'row', gap: S.sm, justifyContent: 'center' },
   primary: {
     alignItems: 'center',
     backgroundColor: C.real,
