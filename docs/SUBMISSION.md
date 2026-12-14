@@ -15,14 +15,14 @@ Mapped one-to-one to the listing's requirements. Nothing here is optional.
 ## Deliverables
 
 - [x] Public GitHub repo: https://github.com/topmember-build/realize
-- [x] APK on a GitHub Release, linked from the README: https://github.com/topmember-build/realize/releases/tag/v1.0.3 (`realize-7d02a7c.apk`, 82,829,791 bytes). Gates re-run on the artifact itself: package `com.realize.mobile`, targetSdk 36, arm64-v8a + x86_64, v2 signature, bundle contains the live proxy URL and this version's copy, no credential in the bundle.
+- [x] APK on a GitHub Release, linked from the README: https://github.com/topmember-build/realize/releases/tag/v1.0.4 (`realize-53394bc.apk`, 82,835,347 bytes). Gates re-run on the artifact itself: package `com.realize.mobile`, targetSdk 36, arm64-v8a + x86_64, v2 signature, bundle contains the live proxy URL and this version's copy, no credential in the bundle. Older builds are deleted so there is one download to choose.
 - [ ] Demo video, ≤3 minutes, public link, shows the wallet flow. Script: `docs/DEMO.md`.
 - [x] README with setup steps, `.env.example`, "How CoinGecko API is used", "How Solana Mobile is used".
 - [ ] 2–4 screenshots or GIFs in `docs/screenshots/`, and the demo video link in the README — both need a phone, neither has been rendered yet.
 
 ## Verified against the live deployment (not a local shim)
 
-Everything below was run against `https://realize-proxy.topmemberdidit.workers.dev` on 2026-12-13.
+Everything below was run against `https://realize-proxy.topmemberdidit.workers.dev` on 2026-12-13 and 2026-12-14.
 
 - `GET /health` → `{ok:true, coinGeckoKey:true, kv:true, rpc:"mainnet.helius-rpc.com"}`.
 - `GET /v1/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263` → live BONK price and six indexed pools.
