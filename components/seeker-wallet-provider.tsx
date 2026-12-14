@@ -4,7 +4,6 @@ import {
   SeekerSignInPayload,
   SeekerSignInResult,
   StoredAuthorization,
-  WalletAvailability,
 } from '@solana-mobile/seeker-connect-react-native'
 import {
   Address,
@@ -30,11 +29,6 @@ export interface SeekerWalletAccount {
 
 export interface SeekerWalletContextValue {
   account?: SeekerWalletAccount
-  /**
-   * Which wallet a connection would reach, without launching anything. Lets a
-   * screen explain a missing wallet before the SDK opens its own dead-end sheet.
-   */
-  availability: () => Promise<WalletAvailability>
   chain: string
   client: Client
   connect: () => Promise<SeekerWalletAccount>
@@ -95,9 +89,6 @@ export function SeekerWalletProvider({
     return {
       account,
       chain,
-      async availability() {
-        return (await seeker()).walletAvailability()
-      },
       client,
       async connect() {
         const next = await (await seeker()).connect()

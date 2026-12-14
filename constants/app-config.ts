@@ -7,10 +7,10 @@ import {
 } from '@wallet-ui/react-native-kit'
 
 export class AppConfig {
-  // The wallet prints this origin in its approval sheet, so it is a page this
-  // project owns — the repo the APK is built from — rather than a domain lent
-  // for a demo. Mobile Wallet Adapter requires an absolute https URI.
-  static identity: DappIdentity = { name: 'Realize', uri: 'https://github.com/topmember-build/realize' }
+  // v1.0.5's value, restored after v1.0.7's path-bearing github.com URL shipped
+  // alongside a connect crash on a Nokia 2.3. Change it alone, after connect is
+  // proven again, so a wallet failure can never be confused with this URI.
+  static identity: DappIdentity = { name: 'Realize', uri: 'https://realize.app' }
   static networks: SolanaCluster[] = [
     createSolanaMainnet({ url: 'https://api.mainnet-beta.solana.com' }),
     createSolanaDevnet({ url: 'https://api.devnet.solana.com' }),

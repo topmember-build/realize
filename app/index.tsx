@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
@@ -16,7 +16,6 @@ import { SeekerConnectButton } from '@solana-mobile/seeker-connect-react-native'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { usePortfolio } from '@/features/realize/use-portfolio'
 import { usePushRegistration } from '@/features/realize/use-push'
-import { useWalletAvailability } from '@/features/realize/use-wallet-availability'
 import { HeroCard } from '@/features/realize/hero-card'
 import { PositionRow } from '@/features/realize/position-row'
 import { PlansCard } from '@/features/realize/plans-card'
@@ -24,7 +23,8 @@ import { Attribution } from '@/features/realize/attribution'
 import { PrimaryButton, SectionLabel } from '@/features/realize/button'
 import { C, R, S } from '@/features/realize/theme'
 import { relativeTime, shortAddress } from '@/lib/realize/format'
-import { describeWalletFailure, NO_WALLET_MESSAGE, WALLET_STORES } from '@/lib/realize/wallet-connect'
+import { describeWalletFailure, WALLET_STORES } from '@/lib/realize/wallet-connect'
+import type { WalletFailure } from '@/lib/realize/wallet-connect'
 
 export default function HomeScreen() {
   const router = useRouter()
@@ -144,16 +144,35 @@ export default function HomeScreen() {
 
 function ConnectCard() {
   const { connect } = useSeekerWallet()
-  const availability = useWalletAvailability()
-  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState<WalletFailure | null>(null)
+  const connecting = useRef(false)
 
-  // `none` is knowable before the wallet sheet ever opens, so the phone that
-  // cannot connect says why instead of showing a sealed bottom sheet.
-  if (availability.data === 'none') {
+  // The native button is left enabled on purpose. v1.0.7 disabled it while the
+  // wallet was opening, which updated a Compose prop from inside the button's
+  // own press; on a Nokia 2.3 (Android 11, 32-bit) the app closed instantly on
+  // Connect. A ref guard does the same job without touching the native view.
+  async function onConnect() {
+    if (connecting.current) return
+    connecting.current = true
+    try {
+      await connect()
+      setFailure(null)
+    } catch (error) {
+      const next = describeWalletFailure(error)
+      setFailure(next)
+      if (!next.installWallet) Alert.alert(next.title, next.body)
+    } finally {
+      connecting.current = false
+    }
+  }
+
+  // `no-wallet-found` is the transport's own answer after a failed attempt. The
+  // SDK's sheet may appear first; once it closes, this card keeps the way out.
+  if (failure?.installWallet) {
     return (
       <View style={styles.connectCard}>
-        <Text style={styles.connectTitle}>{NO_WALLET_MESSAGE.title}</Text>
-        <Text style={styles.connectBody}>{NO_WALLET_MESSAGE.body}</Text>
+        <Text style={styles.connectTitle}>{failure.title}</Text>
+        <Text style={styles.connectBody}>{failure.body}</Text>
         <View style={styles.storeRow}>
           {WALLET_STORES.map((store) => (
             <Pressable
@@ -167,45 +186,12 @@ function ConnectCard() {
             </Pressable>
           ))}
         </View>
-        <PrimaryButton
-          title="I installed one — check again"
-          loading={availability.isFetching}
-          onPress={() => void availability.refetch()}
-        />
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => void onConnect()}>
-          <Text style={styles.connectAlt}>Connect anyway</Text>
-        </Pressable>
+        <PrimaryButton title="I installed one — check again" onPress={() => void onConnect()} />
         <Text style={styles.connectHint}>
           Not a wallet? The demo wallet needs no wallet app, and the live numbers need the proxy.
         </Text>
       </View>
     )
-  }
-
-  async function onConnect() {
-    setBusy(true)
-    try {
-      await connect()
-    } catch (error) {
-      const failure = describeWalletFailure(error)
-      Alert.alert(
-        failure.title,
-        failure.body,
-        failure.installWallet
-          ? [
-              ...WALLET_STORES.map((store) => ({
-                text: `Get ${store.name}`,
-                onPress: () => void Linking.openURL(store.url),
-              })),
-              { text: 'Close', style: 'cancel' as const },
-            ]
-          : [{ text: 'OK' }],
-      )
-      // The wallet may have been installed while the app was open.
-      void availability.refetch()
-    } finally {
-      setBusy(false)
-    }
   }
 
   return (
@@ -215,16 +201,12 @@ function ConnectCard() {
         Connect yours and we will show the same two numbers for the tokens you actually hold.
       </Text>
       <SeekerConnectButton
-        enabled={!busy}
+        enabled
         onPress={() => void onConnect()}
         style={styles.connectButton}
         testID="connect-with-seeker"
       />
-      <Text style={styles.connectHint}>
-        {availability.data === 'other'
-          ? 'Signs through the wallet on this phone. Nothing is sent; arming a plan only signs.'
-          : 'Demo wallet works without a wallet app. Live data needs the proxy.'}
-      </Text>
+      <Text style={styles.connectHint}>Demo wallet works without a wallet app. Live data needs the proxy.</Text>
     </View>
   )
 }
@@ -258,7 +240,6 @@ const styles = StyleSheet.create({
   },
   cacheRowStale: { borderColor: C.warn + '55', backgroundColor: C.warnDim },
   cacheText: { color: C.muted, flex: 1, fontSize: 11 },
-  connectAlt: { color: C.faint, fontSize: 11, textDecorationLine: 'underline' },
   connectBody: { color: C.muted, fontSize: 13, lineHeight: 19 },
   connectButton: { height: 48, marginTop: S.xs },
   connectCard: {
