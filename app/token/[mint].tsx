@@ -21,17 +21,27 @@ import { describeWalletFailure, walletErrorCode } from '@/lib/realize/wallet-con
 import { fetchSellQuote } from '@/lib/realize/jupiter'
 import { exitScoreLabel } from '@/lib/realize/model'
 
+/** Built in an event handler, never during render; the timestamp is the point. */
+function exitMemo(position: { mint: string; symbol: string }, targetRealUsd: number) {
+  return `realize:exit:v1:${position.mint}:${position.symbol}:target=${targetRealUsd}USD:at=${Date.now()}`
+}
+
 export default function TokenScreen() {
   const router = useRouter()
-  const { mint } = useLocalSearchParams<{ mint: string }>()
+  const { mint, demo } = useLocalSearchParams<{ mint: string; demo?: string }>()
   const { account, sendTransactions, signTransaction } = useSeekerWallet()
   const { getExplorerUrl } = useNetwork()
-  const { portfolio, isLoading } = usePortfolio(account?.address)
+  // An empty connected wallet can still explore the product: the portfolio is
+  // demo data, but `arm` uses the connected account, so the memo signature is
+  // real while nothing is broadcast.
+  const demoMode = demo === '1' && Boolean(account)
+  const { portfolio, isLoading } = usePortfolio(demoMode ? undefined : account?.address)
   const [armed, setArmed] = useState<{
     signature?: string
     broadcast?: boolean
     synced: boolean
     target: number
+    demo?: boolean
   } | null>(null)
   const [firedAt, setFiredAt] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -56,7 +66,7 @@ export default function TokenScreen() {
   // Push needs Firebase credentials at build time; a build without them can
   // still show the trigger here. Ask the proxy whether this rule has fired.
   useEffect(() => {
-    if (!armed?.synced || !wallet || firedAt) return
+    if (!armed?.synced || armed.demo || !wallet || firedAt) return
     let cancelled = false
     const poll = async () => {
       try {
@@ -72,7 +82,7 @@ export default function TokenScreen() {
       cancelled = true
       clearInterval(timer)
     }
-  }, [armed?.synced, wallet, mint, firedAt])
+  }, [armed?.synced, armed?.demo, wallet, mint, firedAt])
 
   if (!position) {
     return (
@@ -105,7 +115,7 @@ export default function TokenScreen() {
       let signature: string | undefined
       let broadcast = false
       if (account) {
-        const memo = `realize:exit:v1:${position!.mint}:${position!.symbol}:target=${targetRealUsd}USD:at=${Date.now()}`
+        const memo = exitMemo(position!, targetRealUsd)
         const instruction = getAddMemoInstruction({ memo })
         try {
           // Signing without broadcasting costs no fee, so a judge's empty
@@ -122,16 +132,24 @@ export default function TokenScreen() {
           broadcast = true
         }
       }
-      const result = await armAlert({
-        wallet,
-        mint: position!.mint,
-        symbol: position!.symbol,
-        targetGapPct: -0.25,
-        targetRealUsd,
-        amount: position!.amount,
-        ...(signature ? { signature } : {}),
+      const result = demoMode
+        ? null
+        : await armAlert({
+            wallet,
+            mint: position!.mint,
+            symbol: position!.symbol,
+            targetGapPct: -0.25,
+            targetRealUsd,
+            amount: position!.amount,
+            ...(signature ? { signature } : {}),
+          })
+      setArmed({
+        signature,
+        broadcast,
+        synced: result?.synced ?? false,
+        target: targetRealUsd,
+        demo: demoMode,
       })
-      setArmed({ signature, broadcast, synced: result.synced, target: targetRealUsd })
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
     } catch (error) {
       // A wallet that refused is not a proxy failure; say which one happened.
@@ -150,6 +168,15 @@ export default function TokenScreen() {
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <TopBar onBack={() => router.back()} title="Exit detail" />
+
+        {demoMode ? (
+          <View style={styles.demoNote}>
+            <Text style={styles.demoNoteText}>
+              Demo position · your wallet is connected. Arming signs a real memo with it, broadcasts nothing, and does
+              not arm a watcher.
+            </Text>
+          </View>
+        ) : null}
 
         <View style={styles.tokenHead}>
           <View style={styles.avatar}>
@@ -317,11 +344,13 @@ export default function TokenScreen() {
                     ? 'Signed and broadcast with your wallet. '
                     : 'Signed with your wallet. '
                   : 'Saved on this device only. '}
-                {armed.synced
-                  ? firedAt
-                    ? `Triggered at ${new Date(firedAt).toLocaleTimeString()} — the exit is above your target now.`
-                    : `Watching for ${usd(armed.target)} on the next five-minute check.`
-                  : 'Start the proxy to arm the watcher.'}
+                {armed.demo
+                  ? 'This was a demo position, so no watcher was armed.'
+                  : armed.synced
+                    ? firedAt
+                      ? `Triggered at ${new Date(firedAt).toLocaleTimeString()} — the exit is above your target now.`
+                      : `Watching for ${usd(armed.target)} on the next five-minute check.`
+                    : 'Start the proxy to arm the watcher.'}
               </Text>
               {armed.signature && armed.broadcast ? (
                 <Pressable onPress={() => Linking.openURL(getExplorerUrl(`tx/${armed.signature}`))}>
@@ -410,6 +439,14 @@ const styles = StyleSheet.create({
   cardBody: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: S.xs },
   cardTitle: { color: C.text, fontSize: 14, fontWeight: '800' },
   content: { gap: S.md, paddingBottom: S.xxl, paddingHorizontal: S.lg },
+  demoNote: {
+    backgroundColor: C.realDim,
+    borderColor: C.real + '44',
+    borderRadius: R.md,
+    borderWidth: 1,
+    padding: S.md,
+  },
+  demoNoteText: { color: C.muted, fontSize: 11, lineHeight: 16 },
   empty: { color: C.muted, fontSize: 14, paddingVertical: S.xl },
   fine: { color: C.faint, fontSize: 10, marginTop: S.sm, lineHeight: 15 },
   gap: { color: C.danger, fontSize: 13, fontWeight: '700', marginTop: S.sm, ...tabular },

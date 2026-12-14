@@ -29,8 +29,17 @@ import type { WalletFailure } from '@/lib/realize/wallet-connect'
 export default function HomeScreen() {
   const router = useRouter()
   const { account, disconnect } = useSeekerWallet()
+  // A connected wallet that holds nothing priceable used to be a dead end: the
+  // demo numbers disappeared and there was no way back to the product or to the
+  // signing flow. `demoFor` keeps the wallet connected while showing the demo
+  // positions, so arming a plan can still ask the real wallet to sign. Storing
+  // the address (not a boolean) means switching or disconnecting a wallet ends
+  // the demo without an effect that writes state after render.
+  const [demoFor, setDemoFor] = useState<string | null>(null)
+  const demoMode = Boolean(account && demoFor === String(account.address))
+  const showDemo = !account || demoMode
   const { portfolio, isLoading, isRefetching, refetch, source, error, fromCache, stale, cachedAt } = usePortfolio(
-    account?.address,
+    showDemo ? undefined : account?.address,
   )
   usePushRegistration(account ? String(account.address) : undefined)
 
@@ -68,6 +77,21 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
+        {account && demoMode ? (
+          <View style={styles.demoBanner}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.demoBannerTitle}>Demo portfolio · wallet connected</Text>
+              <Text style={styles.demoBannerBody}>
+                This wallet holds nothing we can price, so the positions below are demo data. Arming a plan still signs
+                with {shortAddress(String(account.address), 5)}; nothing is broadcast.
+              </Text>
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => setDemoFor(null)} hitSlop={8}>
+              <Text style={styles.demoBannerAction}>My wallet</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         {source === 'demo-fallback' && error && !fromCache ? (
           <View style={styles.warnCard}>
             <Text style={styles.warnTitle}>Live data unavailable</Text>
@@ -91,9 +115,14 @@ export default function HomeScreen() {
                 <View style={styles.emptyCard}>
                   <Text style={styles.emptyTitle}>Nothing we can price in this wallet</Text>
                   <Text style={styles.emptyBody}>
-                    No SPL token balance above a cent. Connect a different wallet, or open this app without connecting
-                    to see the demo wallet.
+                    No SPL token balance above a cent. You can still walk through the product with this wallet
+                    connected: the positions will be demo data, and arming a plan will ask this wallet to sign a memo
+                    that is never broadcast.
                   </Text>
+                  <PrimaryButton
+                    title="Explore the demo with this wallet"
+                    onPress={() => account && setDemoFor(String(account.address))}
+                  />
                 </View>
               </>
             ) : (
@@ -104,7 +133,7 @@ export default function HomeScreen() {
 
                 <PlansCard
                   wallet={account ? String(account.address) : undefined}
-                  onOpen={(mint) => router.push(`/token/${mint}`)}
+                  onOpen={(mint) => router.push(demoMode && account ? `/token/${mint}?demo=1` : `/token/${mint}`)}
                 />
 
                 <SectionLabel right="largest gap first">WHERE THE MONEY GOES</SectionLabel>
@@ -206,7 +235,10 @@ function ConnectCard() {
         style={styles.connectButton}
         testID="connect-with-seeker"
       />
-      <Text style={styles.connectHint}>Demo wallet works without a wallet app. Live data needs the proxy.</Text>
+      <Text style={styles.connectHint}>
+        Demo wallet works without a wallet app. Your wallet may warn that it cannot verify this build&apos;s identity —
+        that is expected for a direct install outside the Play Store.
+      </Text>
     </View>
   )
 }
@@ -253,6 +285,19 @@ const styles = StyleSheet.create({
   connectHint: { color: C.faint, fontSize: 11, lineHeight: 16 },
   connectTitle: { color: C.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
   content: { gap: S.md, paddingBottom: S.xxl, paddingHorizontal: 18 },
+  demoBanner: {
+    alignItems: 'center',
+    backgroundColor: C.realDim,
+    borderColor: C.real + '44',
+    borderRadius: R.md,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: S.sm,
+    padding: S.md,
+  },
+  demoBannerAction: { color: C.real, fontSize: 11, fontWeight: '800' },
+  demoBannerBody: { color: C.muted, fontSize: 11, lineHeight: 16 },
+  demoBannerTitle: { color: C.real, fontSize: 12, fontWeight: '800' },
   disconnect: { color: C.faint, fontSize: 12, textDecorationLine: 'underline' },
   dot: { backgroundColor: C.real, borderRadius: 3, height: 6, width: 6 },
   emptyBody: { color: C.muted, fontSize: 13, lineHeight: 19 },

@@ -7,10 +7,14 @@ import {
 } from '@wallet-ui/react-native-kit'
 
 export class AppConfig {
-  // v1.0.5's value, restored after v1.0.7's path-bearing github.com URL shipped
-  // alongside a connect crash on a Nokia 2.3. Change it alone, after connect is
-  // proven again, so a wallet failure can never be confused with this URI.
-  static identity: DappIdentity = { name: 'Realize', uri: 'https://realize.app' }
+  // The origin this project actually controls. It also serves
+  // `/.well-known/assetlinks.json` with the release certificate, which is what
+  // wallet apps check before they stop warning that the identity is unverified.
+  // The old `https://realize.app` was a domain the project does not own.
+  static identity: DappIdentity = {
+    name: 'Realize',
+    uri: 'https://realize-proxy.topmemberdidit.workers.dev',
+  }
   static networks: SolanaCluster[] = [
     createSolanaMainnet({ url: 'https://api.mainnet-beta.solana.com' }),
     createSolanaDevnet({ url: 'https://api.devnet.solana.com' }),

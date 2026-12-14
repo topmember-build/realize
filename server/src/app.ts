@@ -52,6 +52,29 @@ app.get('/', (c) =>
   }),
 )
 
+/**
+ * The release certificate is public, and wallets verify it with Digital Asset
+ * Links. `identity.uri` in the app is this Worker's origin, so the file has to
+ * be served from the same origin for a wallet to verify the app instead of
+ * warning that the identity is unverified. The package and fingerprint must
+ * match the APK exactly.
+ */
+const RELEASE_CERT_SHA256 =
+  '3E:D4:BF:29:96:90:09:0E:1B:D3:55:A3:86:AA:39:AE:6C:73:5B:FB:3D:B1:69:97:E3:D0:F6:DA:98:92:29:FE'
+
+app.get('/.well-known/assetlinks.json', (c) =>
+  c.json([
+    {
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: {
+        namespace: 'android_app',
+        package_name: 'com.realize.mobile',
+        sha256_cert_fingerprints: [RELEASE_CERT_SHA256],
+      },
+    },
+  ]),
+)
+
 app.get('/health', (c) =>
   c.json({
     ok: true,

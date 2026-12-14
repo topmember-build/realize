@@ -1,41 +1,48 @@
 # Device QA (30 minutes, once a phone is in hand)
 
-Everything below is unproven on real hardware. This is the shortest path that
-proves the judge-critical paths and produces the screenshots and video clips in
-the same pass.
+Steps 1 and 5 have run on a Nokia 2.3 (connect completed in Phantom on v1.0.5);
+step 6 and the watcher pass still need a connected wallet with a priceable token.
+This is the shortest path that proves the judge-critical paths and produces the
+screenshots and video clips in the same pass.
 
 ## Before you start
 
 - Phone: Android 7.0+, arm64 or 32-bit ARM (the APK carries both; a Nokia
   2.3-class 32-bit phone is supported).
+- **Charge the phone and keep it on the charger.** A low battery cut the first
+  connect attempt short: Phantom was killed while the association was open and
+  Realize timed out with the SDK's "We can't find your Seeker" card.
 - Install **Fake Wallet** from Solana Mobile (or Phantom / Solflare / Backpack).
-  Fake Wallet needs no funds: arming signs a memo and broadcasts nothing.
+  Fake Wallet needs no funds: arming signs a memo and broadcasts nothing. With
+  two wallet apps installed, Android shows an **Open with** chooser — pick the
+  wallet and tap **Always** so later attempts skip the chooser.
 - Install the release APK from the latest GitHub Release. Allow installs from
   this source when prompted.
 - Keep a terminal open for the watcher trigger (step 8) and screen recording on.
 
 ## The run
 
-| #   | Action                                                                                 | Must be true                                                                                                                                                                          | Evidence                   |
-| --- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| 1   | Launch the APK on a fresh install                                                      | Demo wallet renders **$18,535.88 paper / $6,065.16 real** within ~2 s, hero first, connect card below it                                                                              | Screenshot `portfolio.png` |
-| 2   | Open the worst token (largest gap, TRLLN in the demo)                                  | Slider, 10/25/50/100 buttons, pool list with depth and "deepest" tag, signals in plain language                                                                                       | Screenshot `slider.png`    |
-| 3   | Tap 100%, then drag to 10% and back                                                    | Dollars fall as size grows; the "under 2% impact" pill never lies about the size                                                                                                      | Video clip 0:15–0:35       |
-| 4   | On a phone with **no wallet app**, tap **Connect** once                                | If the SDK’s own “We can’t find your Seeker” sheet appears, close it; the card underneath now says “No wallet app on this phone” with both stores and _I installed one — check again_ | Screenshot `nowallet.png`  |
-| 5   | Install Phantom (or Fake Wallet), open it once, come back, tap **Connect** and approve | A wallet opens and asks to approve the connection; address appears and balances replace the demo without a blank frame or the app closing                                             | Video clip 1:15–1:45       |
-| 6   | Open a live token → pick a **25%** target → **Arm exit plan** → approve                | Wallet sheet appears, signature returns; screen says signed, not broadcast; no explorer link unless the wallet fell back to sign-and-send                                             | Video clip                 |
-| 7   | Kill the app and reopen with the wallet still connected                                | Last real numbers appear immediately with “Showing your last update · refreshing…”, then update in place                                                                              | Screenshot                 |
-| 8   | Arm a plan already met, wait for the 5-minute cron                                     | Token screen shows `Triggered at HH:MM` without a manual refresh                                                                                                                      | Video clip 1:45–2:15       |
-| 9   | Turn on airplane mode, reopen the app                                                  | Last real numbers marked “Offline copy · updated …” with Retry; **never** the demo wallet over a connected wallet, never a blank screen                                               | Screenshot                 |
-| 10  | Open **About**                                                                         | Method, limitations, CoinGecko attribution, version                                                                                                                                   | Screenshot `signals.png`   |
-| 11  | Rotate, background/foreground, open from a notification deep link                      | No crash, no lost scroll, no stuck spinner                                                                                                                                            | Manual note                |
+| #   | Action                                                                                                         | Must be true                                                                                                                                                                                                                                                                                             | Evidence                   |
+| --- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| 1   | Launch the APK on a fresh install                                                                              | Demo wallet renders **$18,535.88 paper / $6,065.16 real** within ~2 s, hero first, connect card below it                                                                                                                                                                                                 | Screenshot `portfolio.png` |
+| 2   | Open the worst token (largest gap, TRLLN in the demo)                                                          | Slider, 10/25/50/100 buttons, pool list with depth and "deepest" tag, signals in plain language                                                                                                                                                                                                          | Screenshot `slider.png`    |
+| 3   | Tap 100%, then drag to 10% and back                                                                            | Dollars fall as size grows; the "under 2% impact" pill never lies about the size                                                                                                                                                                                                                         | Video clip 0:15–0:35       |
+| 4   | On a phone with **no wallet app**, tap **Connect** once                                                        | If the SDK’s own “We can’t find your Seeker” sheet appears, close it; the card underneath now says “No wallet app on this phone” with both stores and _I installed one — check again_                                                                                                                    | Screenshot `nowallet.png`  |
+| 5   | Install Phantom (or Fake Wallet), open it once, come back, tap **Connect** and approve                         | A wallet opens and asks to approve the connection; address appears and balances replace the demo without a blank frame or the app closing. Phantom may show a red “identity could not be verified” banner — note it and tap **Connect**. With an empty wallet, tap **Explore the demo with this wallet** | Video clip 1:15–1:45       |
+| 6   | Open a token (live, or a demo token reached from step 5) → pick a **25%** target → **Arm exit plan** → approve | Wallet sheet appears, signature returns; screen says signed, not broadcast; no explorer link unless the wallet fell back to sign-and-send. A demo token arms no watcher                                                                                                                                  | Video clip                 |
+| 7   | Kill the app and reopen with the wallet still connected                                                        | Last real numbers appear immediately with “Showing your last update · refreshing…”, then update in place                                                                                                                                                                                                 | Screenshot                 |
+| 8   | Arm a plan already met, wait for the 5-minute cron                                                             | Token screen shows `Triggered at HH:MM` without a manual refresh                                                                                                                                                                                                                                         | Video clip 1:45–2:15       |
+| 9   | Turn on airplane mode, reopen the app                                                                          | Last real numbers marked “Offline copy · updated …” with Retry; **never** the demo wallet over a connected wallet, never a blank screen                                                                                                                                                                  | Screenshot                 |
+| 10  | Open **About**                                                                                                 | Method, limitations, CoinGecko attribution, version                                                                                                                                                                                                                                                      | Screenshot `signals.png`   |
+| 11  | Rotate, background/foreground, open from a notification deep link                                              | No crash, no lost scroll, no stuck spinner                                                                                                                                                                                                                                                               | Manual note                |
 
 Notes from the 2026-12-14 runs on the Nokia 2.3:
 
 - With **two** wallet apps installed, Android shows an **Open with** chooser over the SDK sheet. Pick the wallet and tap **Always** so later attempts skip the chooser.
 - Phantom takes ~40 s to cold start on this phone (splash, then its dashboard). Wait for it before judging the connect.
 - Fake Wallet shows **"Session active, awaiting requests from dApp…"** while the association is open. The connect is only proven when the wallet returns and Realize shows the wallet's address instead of the demo card.
-- If the wallet opens but Realize never receives an address, the return leg (association/authorize) is the failure — capture `adb logcat` if the phone is on USB, otherwise ship a build with an in-app wallet log rather than guessing again.
+- Phantom's approval sheet carries a red **"This app's identity could not be verified. It may be impersonating another app."** banner for any dApp whose domain does not publish Digital Asset Links. v1.0.9 points `identity.uri` at the Worker origin, which serves `/.well-known/assetlinks.json` with the release certificate so wallets can verify the app; if the banner remains, record it as a known direct-install caveat rather than hiding it.
+- If the wallet opens but Realize never receives an address, first check the battery and that the wallet was not swiped away; then capture `adb logcat` if the phone is on USB.
 
 Watcher trigger from the terminal (replace wallet, mint, amount):
 

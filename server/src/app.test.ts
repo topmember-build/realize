@@ -27,3 +27,23 @@ describe('the bare URL', () => {
     expect(((await res.json()) as { path: string }).path).toBe('/v1/nope')
   })
 })
+
+describe('Digital Asset Links', () => {
+  // Wallet apps check this file against the APK's package and signing
+  // certificate before they trust the dApp identity.
+  it('publishes the release certificate for the app package', async () => {
+    const res = await app.request('/.well-known/assetlinks.json', {}, env)
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toContain('application/json')
+    const body = (await res.json()) as Array<{
+      relation: string[]
+      target: { namespace: string; package_name: string; sha256_cert_fingerprints: string[] }
+    }>
+    expect(body[0].relation).toContain('delegate_permission/common.handle_all_urls')
+    expect(body[0].target.namespace).toBe('android_app')
+    expect(body[0].target.package_name).toBe('com.realize.mobile')
+    expect(body[0].target.sha256_cert_fingerprints).toEqual([
+      '3E:D4:BF:29:96:90:09:0E:1B:D3:55:A3:86:AA:39:AE:6C:73:5B:FB:3D:B1:69:97:E3:D0:F6:DA:98:92:29:FE',
+    ])
+  })
+})

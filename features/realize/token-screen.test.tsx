@@ -5,6 +5,7 @@ import { DEMO_PAYLOAD } from '@/lib/realize/demo'
 import { createSeekerWalletMock, renderWithProviders, TEST_ADDRESS } from '@/test/test-utils'
 
 const wallet = vi.hoisted(() => ({ current: null as ReturnType<typeof createSeekerWalletMock> | null }))
+const route = vi.hoisted(() => ({ demo: undefined as string | undefined }))
 const api = vi.hoisted(() => ({
   fetchPortfolio: vi.fn(),
   armAlert: vi.fn(),
@@ -25,7 +26,10 @@ vi.mock('@/lib/realize/api', async (importOriginal) => ({
 
 vi.mock('expo-router', () => ({
   useRouter: () => ({ push: () => {}, back: () => {} }),
-  useLocalSearchParams: () => ({ mint: 'DEMOtrlln1111111111111111111111111111111111' }),
+  useLocalSearchParams: () => ({
+    mint: 'DEMOtrlln1111111111111111111111111111111111',
+    ...(route.demo ? { demo: route.demo } : {}),
+  }),
 }))
 
 vi.mock('expo-haptics', () => ({
@@ -35,6 +39,7 @@ vi.mock('expo-haptics', () => ({
 
 describe('TokenScreen', () => {
   beforeEach(() => {
+    route.demo = undefined
     wallet.current = createSeekerWalletMock()
     api.fetchPortfolio.mockResolvedValue({ payload: { ...DEMO_PAYLOAD, wallet: TEST_ADDRESS }, source: 'live' })
     api.armAlert.mockResolvedValue({ rule: { id: 'rule-1' }, synced: true })
@@ -59,6 +64,25 @@ describe('TokenScreen', () => {
     expect(api.armAlert).toHaveBeenCalledOnce()
     expect(api.armAlert.mock.calls[0][0]).toMatchObject({ symbol: 'TRLLN', wallet: TEST_ADDRESS })
     expect(await screen.findByText(/Exit plan armed/)).toBeTruthy()
+  })
+
+  // With no priceable balance, the only way to prove signing is a demo
+  // position: the memo is signed by the connected wallet, nothing is broadcast
+  // and no watcher is stored for a position the wallet does not hold.
+  it('signs a demo position with the connected wallet and arms no watcher', async () => {
+    route.demo = '1'
+    wallet.current = createSeekerWalletMock({ account: { address: TEST_ADDRESS, label: 'Empty wallet' } })
+
+    const screen = await renderWithProviders(<TokenScreen />)
+
+    expect(await screen.findByText(/Demo position · your wallet is connected/)).toBeTruthy()
+    expect(api.fetchPortfolio).not.toHaveBeenCalled()
+    await fireEvent.press(await screen.findByRole('button', { name: /arm exit plan/i }))
+
+    expect(wallet.current!.signTransaction).toHaveBeenCalledTimes(1)
+    expect(wallet.current!.sendTransactions).not.toHaveBeenCalled()
+    expect(api.armAlert).not.toHaveBeenCalled()
+    expect(await screen.findByText(/no watcher was armed/)).toBeTruthy()
   })
 
   it('lets the reader pick the exit target instead of guessing one', async () => {

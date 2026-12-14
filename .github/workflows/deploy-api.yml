@@ -224,6 +224,17 @@ jobs:
           echo "$token" | head -c 240; echo
           echo "$token" | grep -q '"pools"' || { echo "::error::live token route returned no pools"; exit 1; }
 
+          # Wallets verify a dApp's identity with Digital Asset Links. The app
+          # sends this Worker's origin as its identity, so a missing or stale
+          # file here is the difference between a verified card and a red
+          # "this app may be impersonating another" warning on a judge's phone.
+          links=$(curl -fsS --max-time 20 "$WORKER_URL/.well-known/assetlinks.json")
+          echo "$links"
+          echo "$links" | grep -q '"package_name":"com.realize.mobile"' \
+            || { echo "::error::assetlinks.json is missing the Realize package"; exit 1; }
+          echo "$links" | grep -qi '3E:D4:BF:29' \
+            || { echo "::error::assetlinks.json is missing the release certificate"; exit 1; }
+
           # The portfolio route writes to KV, and KV has its own rules: an
           # expirationTtl under 60 s is rejected outright, which surfaced only
           # here as a 502 on every connected wallet. A whale holds enough tokens

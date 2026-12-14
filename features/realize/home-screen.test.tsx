@@ -82,6 +82,23 @@ describe('HomeScreen', () => {
     expect(await screen.findByText(/Nothing we can price in this wallet/)).toBeTruthy()
   })
 
+  // An empty connected wallet used to lose the demo with no way back. It can
+  // now keep the wallet connected and explore the demo, which is also the only
+  // way an empty wallet can reach the memo-signing flow.
+  it('lets an empty connected wallet explore the demo with the wallet still connected', async () => {
+    api.fetchPortfolio.mockResolvedValue({ payload: DEMO, source: 'live' })
+
+    const screen = await renderWithProviders(<HomeScreen />)
+    expect(await screen.findByText(/Nothing we can price in this wallet/)).toBeTruthy()
+
+    await fireEvent.press(screen.getByRole('button', { name: /explore the demo with this wallet/i }))
+
+    expect(await screen.findByText(/18,535/)).toBeTruthy()
+    expect(screen.getByText(/Demo portfolio · wallet connected/)).toBeTruthy()
+    expect(screen.getAllByText(new RegExp(TEST_ADDRESS.slice(0, 5))).length).toBeGreaterThan(0)
+    expect(api.fetchPortfolio).toHaveBeenCalledTimes(1)
+  })
+
   it('says live data is unavailable instead of pretending it is empty', async () => {
     api.fetchPortfolio.mockResolvedValue({
       payload: DEMO,
