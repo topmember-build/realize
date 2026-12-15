@@ -33,6 +33,16 @@
   ],
   "main": "./index.js",
   "version": "1.0.14",
+  "license": "MIT",
+  "author": "topmember-build",
+  "homepage": "https://github.com/topmember-build/realize#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/topmember-build/realize.git"
+  },
+  "bugs": {
+    "url": "https://github.com/topmember-build/realize/issues"
+  },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.15",
     "@react-native-async-storage/async-storage": "2.2.0",
