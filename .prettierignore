@@ -10,5 +10,7 @@ pnpm-lock.yaml
 agent
 # plain-text legal and licence files have no prettier parser
 LICENSE
+# generated from the cut by scripts/demo/vo.mjs; formatting it would break the generator's output
+docs/DEMO-SCRIPT.md
 
 server/.wrangler-dry

@@ -79,6 +79,19 @@ Realize answers one question:
 | **A second opinion**              | Ask a live Jupiter route what it would pay for the same sell, and see whether the pool-based estimate was optimistic.                                                                                                                       |
 | **A demo wallet that behaves**    | A judge with an empty wallet sees the full product in five seconds, labelled `DEMO` on every screen. Connect your own and the same two numbers appear for the tokens you hold.                                                              |
 
+## Demo
+
+A 65.7-second cut, recorded on the Nokia 2.3 from the release APK: the demo wallet's two numbers, the same
+wallet with nothing priceable, the demo portfolio, a position's exit detail, the target, Phantom signing
+the memo, and the armed plan. Six design cards carry the argument between the shots.
+
+- **One line per scene**, with the exact in/out times, the length the scene holds and the air left over, is
+  in [`docs/DEMO-SCRIPT.md`](docs/DEMO-SCRIPT.md).
+- That table is **generated from the cut** by `scripts/demo/vo.mjs`, which measures every line in syllables
+  and fails the build if a line cannot fit its scene. The narration cannot drift from the picture.
+- The picture is cut by `scripts/demo/build.mjs`, the sounds are synthesised from `timeline.json`, and the
+  masters are never committed.
+
 ## How the number is built
 
 For each position:

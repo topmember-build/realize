@@ -22,85 +22,92 @@ import { join } from 'node:path'
 const SRC = 'C:/Users/user/Downloads/document_5839298778133176304.mp4'
 const OUT = 'C:/Users/user/AppData/Local/Temp/opencode/realize-demo'
 const CARDS = 'C:/Users/user/Documents/Default Project/realize/docs/media/out'
-const SILENT = 'C:/Users/user/Downloads/realize-demo-v1.0.14-silent.mp4'
-const MIXED = 'C:/Users/user/Downloads/realize-demo-v1.0.14-with-sfx.mp4'
-const WAV = 'C:/Users/user/Downloads/realize-demo-sfx-v1.0.14.wav'
+const SILENT = 'C:/Users/user/Downloads/realize-demo-v1.0.14-r2-silent.mp4'
+const MIXED = 'C:/Users/user/Downloads/realize-demo-v1.0.14-r2-with-sfx.mp4'
+const WAV = 'C:/Users/user/Downloads/realize-demo-sfx-v1.0.14-r2.wav'
 const TIMELINE = join(CARDS, 'timeline.json')
 const FONT_BOLD = 'C:/Windows/Fonts/segoeuib.ttf'.replace(':', '\\:')
 const FONT = 'C:/Windows/Fonts/segoeui.ttf'.replace(':', '\\:')
 
 // Cues are seconds inside their scene, measured against the source footage. They are the only
 // timing the audio knows about; sfx.mjs adds nothing of its own.
+//
+// Scene lengths are set from the narration, not the other way round: docs/DEMO-SCRIPT.md holds one
+// line per scene, scripts/demo/vo.mjs measures each line and fails if it does not fit its scene with
+// air on both sides. Change a duration here, run `node scripts/demo/vo.mjs`, and it will tell you
+// which line no longer fits.
 const scenes = [
-  { id: 's01', card: 1, dur: 6.0, fadeIn: 0.5, cues: [{ at: 0.6, kind: 'thump' }] },
+  { id: 's01', card: 1, dur: 6.8, fadeIn: 0.5, cues: [{ at: 0.6, kind: 'thump' }] },
   {
     id: 's02',
     from: 0.0,
-    to: 4.0,
+    to: 4.4,
     chapter: '00 / THE WALLET',
     caption: 'Same wallet. Same prices. Two numbers.',
     cues: [{ at: 0.2, kind: 'swipe' }],
   },
-  { id: 's03', card: 2, dur: 7.0, cues: [{ at: 0.6, kind: 'thump' }] },
-  { id: 's04', card: 3, dur: 7.5, cues: [{ at: 0.6, kind: 'thump' }] },
+  { id: 's03', card: 2, dur: 6.6, cues: [{ at: 0.6, kind: 'thump' }] },
+  { id: 's04', card: 3, dur: 7.8, cues: [{ at: 0.6, kind: 'thump' }] },
   {
     id: 's05',
-    from: 42.3,
-    to: 44.0,
+    from: 42.0,
+    to: 44.4,
     chapter: '01 / CONNECT',
     caption: 'A real wallet. Nothing to price.',
-    // Nothing is tapped on screen in this 1.7 s beat, so it gets a cut accent, not an interaction.
+    // Nothing is tapped on screen in this beat, so it gets a cut accent, not an interaction.
     cues: [{ at: 0.05, kind: 'swipe' }],
   },
   {
     id: 's06',
-    from: 44.2,
-    to: 47.4,
+    from: 44.4,
+    to: 48.6,
     chapter: '02 / THE DEMO WALLET',
     caption: 'Demo wallet: the whole flow, no funds.',
-    cues: [{ at: 0.4, kind: 'swipe' }],
+    cues: [{ at: 0.25, kind: 'swipe' }],
   },
   {
     id: 's07',
-    from: 48.3,
-    to: 50.7,
+    from: 48.6,
+    to: 51.6,
     chapter: '03 / THE POSITION',
     caption: 'Every pool, deepest first.',
-    cues: [{ at: 0.3, kind: 'tap' }],
+    // The token detail opens at 49.9 s in the source, 1.3 s into this scene.
+    cues: [{ at: 1.3, kind: 'tap' }],
   },
   {
     id: 's08',
-    from: 50.7,
-    to: 53.7,
+    from: 51.6,
+    to: 54.0,
     chapter: '03 / THE POSITION',
     caption: 'Arm the target you would sell at.',
-    cues: [
-      { at: 0.75, kind: 'arm' },
-      { at: 2.5, kind: 'swipe' },
-    ],
+    // The Arm button is pressed at 53.4 s in the source, 1.8 s into this scene.
+    cues: [{ at: 1.8, kind: 'arm' }],
   },
   {
     id: 's09',
-    from: 113.6,
-    to: 116.9,
+    from: 113.0,
+    to: 117.6,
     chapter: '04 / THE PLAN',
     caption: 'Phantom signs a memo. Nothing broadcast.',
+    // The sheet arrives at 113.5 and Confirm is tapped at 117.2.
     cues: [
-      { at: 0.6, kind: 'swipe' },
-      { at: 2.6, kind: 'tap' },
+      { at: 0.5, kind: 'swipe' },
+      { at: 4.2, kind: 'tap' },
     ],
   },
   {
     id: 's10',
-    from: 118.9,
-    to: 121.7,
+    from: 119.9,
+    to: 122.2,
     chapter: '04 / THE PLAN',
     caption: 'Signed, armed, re-priced every five minutes.',
-    cues: [{ at: 0.2, kind: 'success' }],
+    // "Exit plan armed" with the signature is legible from 120.4 and the screen scrolls at 122.0,
+    // so the scene starts on it and ends before the proof leaves the top of the frame.
+    cues: [{ at: 0.3, kind: 'success' }],
   },
-  { id: 's12', card: 4, dur: 6.0, cues: [{ at: 0.6, kind: 'thump' }] },
-  { id: 's13', card: 5, dur: 6.0, cues: [{ at: 0.6, kind: 'thump' }] },
-  { id: 's14', card: 6, dur: 7.0, fadeOut: 0.6, cues: [{ at: 0.6, kind: 'thump' }] },
+  { id: 's12', card: 4, dur: 6.8, cues: [{ at: 0.6, kind: 'thump' }] },
+  { id: 's13', card: 5, dur: 7.0, cues: [{ at: 0.6, kind: 'thump' }] },
+  { id: 's14', card: 6, dur: 7.4, fadeOut: 0.6, cues: [{ at: 0.6, kind: 'thump' }] },
 ]
 
 const duration = (scene) => (scene.card ? scene.dur : scene.to - scene.from)
