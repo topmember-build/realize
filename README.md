@@ -299,7 +299,7 @@ docs/                 demo script, device QA, submission notes
 
 ## License
 
-[MIT](LICENSE) © 2026 Top Member.
+[MIT](LICENSE) © 2026 [Top Member](https://github.com/topmember-build).
 
 Market data by [CoinGecko](https://www.coingecko.com/en/api). Built for the Solana Mobile **Long Tail** hackathon.
 Not financial advice.
