@@ -225,6 +225,8 @@ Three production-only defects were found by testing on the phone rather than in 
 - **Arming moves nothing.** A plan is a memo message signed with `signMessages`, never a transaction: no fee, no
   funds, no broadcast, and an empty wallet can still prove intent.
 
+Found something? [`SECURITY.md`](SECURITY.md) says what is in scope, what is not, and how to report it privately.
+
 ## Device support
 
 The release is built and tested on a **Nokia 2.3 (TA-1206), Android 11, 32-bit OS on 64-bit silicon** — the awkward
