@@ -9,9 +9,13 @@
  */
 import type { Pool, TokenSnapshot } from '../../lib/realize/types'
 import type { Env } from './env'
+import { getCached, putCached } from './store'
 
 const DEFAULT_CG_BASE = 'https://pro-api.coingecko.com/api/v3'
 const SOLANA = 'solana'
+const MAX_POOLS = 6
+const RISK_FRESH_MS = 10 * 60 * 1000
+const RISK_KEEP_TTL = 24 * 60 * 60
 
 export interface TokenMeta {
   mint: string
@@ -149,18 +153,22 @@ interface RawPool {
  *   quoteReserveUsd = reserve_in_usd / 2
  *   baseReserve     = quoteReserveUsd / base_token_price_usd
  * This is stated in the UI copy and in the README; it is an estimate.
+ *
+ * Activity and age are measured only over the six pools the model actually
+ * uses, and `poolAgeDays` is the deepest pool's age — the pool the copy names.
  */
 export async function fetchPools(env: Env, mint: string): Promise<{ pools: Pool[]; meta: Partial<TokenMeta> }> {
   const json = await cgGet<{ data?: RawPool[] }>(env, `/onchain/networks/${SOLANA}/tokens/${mint}/pools`, {
     page: '1',
   })
 
-  let volume24hUsd = 0
-  let buys24h = 0
-  let sells24h = 0
-  let oldestPoolDays: number | undefined
-  const pools: Pool[] = []
-  const now = Date.now()
+  const candidates: Array<{
+    pool: Pool
+    volume: number
+    buys: number
+    sells: number
+    createdAt?: string
+  }> = []
 
   for (const raw of json.data ?? []) {
     const attrs = raw.attributes ?? {}
@@ -170,35 +178,49 @@ export async function fetchPools(env: Env, mint: string): Promise<{ pools: Pool[
 
     const volume = attrs.volume_usd as { h24?: unknown } | undefined
     const tx = attrs.transactions as { h24?: { buys?: unknown; sells?: unknown } } | undefined
-    volume24hUsd += num(volume?.h24)
-    buys24h += num(tx?.h24?.buys)
-    sells24h += num(tx?.h24?.sells)
-
-    const createdAt = attrs.pool_created_at
-    if (typeof createdAt === 'string') {
-      const days = (now - Date.parse(createdAt)) / 86_400_000
-      if (Number.isFinite(days)) oldestPoolDays = Math.max(oldestPoolDays ?? 0, days)
-    }
-
     const quoteReserveUsd = reserveUsd / 2
-    pools.push({
-      address: String(attrs.address ?? raw.id?.split('_').pop() ?? ''),
-      // The pool object carries the DEX as a relationship, not an attribute.
-      dex: String(attrs.dex_id ?? raw.relationships?.dex?.data?.id ?? 'dex'),
-      baseReserve: quoteReserveUsd / basePrice,
-      quoteReserveUsd,
-      feeBps: undefined,
+    candidates.push({
+      pool: {
+        address: String(attrs.address ?? raw.id?.split('_').pop() ?? ''),
+        // The pool object carries the DEX as a relationship, not an attribute.
+        dex: String(attrs.dex_id ?? raw.relationships?.dex?.data?.id ?? 'dex'),
+        baseReserve: quoteReserveUsd / basePrice,
+        quoteReserveUsd,
+        feeBps: undefined,
+      },
+      volume: num(volume?.h24),
+      buys: num(tx?.h24?.buys),
+      sells: num(tx?.h24?.sells),
+      createdAt: typeof attrs.pool_created_at === 'string' ? attrs.pool_created_at : undefined,
     })
   }
 
-  pools.sort((a, b) => b.quoteReserveUsd - a.quoteReserveUsd)
+  candidates.sort((a, b) => b.pool.quoteReserveUsd - a.pool.quoteReserveUsd)
+  const top = candidates.slice(0, MAX_POOLS)
+
+  let volume24hUsd = 0
+  let buys24h = 0
+  let sells24h = 0
+  for (const candidate of top) {
+    volume24hUsd += candidate.volume
+    buys24h += candidate.buys
+    sells24h += candidate.sells
+  }
+
+  let poolAgeDays: number | undefined
+  const deepest = top[0]
+  if (deepest?.createdAt) {
+    const days = (Date.now() - Date.parse(deepest.createdAt)) / 86_400_000
+    if (Number.isFinite(days)) poolAgeDays = Math.max(0, days)
+  }
+
   return {
-    pools: pools.slice(0, 6),
+    pools: top.map((candidate) => candidate.pool),
     meta: {
       volume24hUsd,
       buys24h: buys24h || undefined,
       sells24h: sells24h || undefined,
-      poolAgeDays: oldestPoolDays,
+      poolAgeDays,
     },
   }
 }
@@ -214,32 +236,74 @@ export interface TokenRisk {
 
 const isYes = (value: unknown): boolean => String(value).toLowerCase() === 'yes' || value === true
 
+interface CachedRisk {
+  at: number
+  risk: TokenRisk
+}
+
+/**
+ * Risk fields fail closed. A transient CoinGecko failure must never become a
+ * cached "not a honeypot": we retry once, and only a complete /info response
+ * is returned. `getTokenRisk` keeps the last good copy for stale fallback.
+ */
 export async function fetchTokenRisk(env: Env, mint: string): Promise<TokenRisk> {
-  try {
-    const json = await cgGet<{ data?: { attributes?: Record<string, unknown> } }>(
-      env,
-      `/onchain/networks/${SOLANA}/tokens/${mint}/info`,
-    )
-    const attrs = json.data?.attributes ?? {}
-    const holders = (attrs.holders ?? {}) as { distribution_percentage?: Record<string, unknown> }
-    const dist = holders.distribution_percentage ?? {}
-    const rawTop10 = optNum(dist.top_10)
-    return {
-      top10HolderPct: rawTop10 === undefined ? undefined : rawTop10 <= 1 ? rawTop10 * 100 : rawTop10,
-      mintAuthorityActive: isYes(attrs.mint_authority),
-      freezeAuthorityActive: isYes(attrs.freeze_authority),
-      isHoneypot: isYes(attrs.is_honeypot),
-      devHoldingPct: optNum(attrs.developer_holding_percentage),
+  let lastError: unknown
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const json = await cgGet<{ data?: { attributes?: Record<string, unknown> } }>(
+        env,
+        `/onchain/networks/${SOLANA}/tokens/${mint}/info`,
+      )
+      const attrs = json.data?.attributes
+      if (!attrs || typeof attrs !== 'object') throw new Error('CoinGecko info returned no attributes')
+      const holders = (attrs.holders ?? {}) as { distribution_percentage?: Record<string, unknown> }
+      const dist = holders.distribution_percentage ?? {}
+      const rawTop10 = optNum(dist.top_10)
+      return {
+        top10HolderPct: rawTop10 === undefined ? undefined : rawTop10 <= 1 ? rawTop10 * 100 : rawTop10,
+        mintAuthorityActive: isYes(attrs.mint_authority),
+        freezeAuthorityActive: isYes(attrs.freeze_authority),
+        isHoneypot: isYes(attrs.is_honeypot),
+        devHoldingPct: optNum(attrs.developer_holding_percentage),
+      }
+    } catch (error) {
+      lastError = error
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 100))
     }
-  } catch {
-    return {}
+  }
+  throw lastError instanceof Error ? lastError : new Error('risk lookup failed')
+}
+
+/**
+ * Short-lived risk cache with a stale copy kept for 24 hours. If a refresh
+ * fails, the last known good risk is returned; if there has never been one,
+ * the error propagates so callers treat the token as unpriceable rather than
+ * silently assuming it is safe.
+ */
+export async function getTokenRisk(env: Env, mint: string): Promise<TokenRisk> {
+  const key = `risk:${mint}`
+  const cached = await getCached<CachedRisk>(env, key)
+  const fresh = cached && Number.isFinite(cached.at) && Date.now() - cached.at < RISK_FRESH_MS
+
+  if (fresh) return cached.risk
+
+  try {
+    const risk = await fetchTokenRisk(env, mint)
+    await putCached(env, key, { at: Date.now(), risk } satisfies CachedRisk, RISK_KEEP_TTL)
+    return risk
+  } catch (error) {
+    if (cached?.risk && typeof cached.risk === 'object') {
+      console.warn(`risk refresh failed for ${mint}; using last known good copy`)
+      return cached.risk
+    }
+    throw error
   }
 }
 
 export async function fetchTokenDetail(env: Env, mint: string): Promise<TokenSnapshot> {
   const meta = (await fetchTokenMeta(env, [mint])).get(mint)
   const { pools, meta: poolMeta } = await fetchPools(env, mint)
-  const risk = await fetchTokenRisk(env, mint)
+  const risk = await getTokenRisk(env, mint)
 
   return {
     mint,

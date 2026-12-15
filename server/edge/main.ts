@@ -26,6 +26,19 @@ const WATCH: KVStore = {
     const expireIn = options?.expirationTtl ? Math.max(60, options.expirationTtl) * 1000 : undefined
     await kv.set([key], JSON.parse(value), expireIn ? { expireIn } : {})
   },
+  async list(options) {
+    const prefix = options?.prefix ?? ''
+    const names: string[] = []
+    for await (const entry of kv.list({ prefix: [] })) {
+      const name = String(entry.key[0] ?? '')
+      if (name.startsWith(prefix)) names.push(name)
+    }
+    const limit = options?.limit ?? 1000
+    return { keys: names.slice(0, limit).map((name) => ({ name })), list_complete: names.length <= limit }
+  },
+  async delete(key) {
+    await kv.delete([key])
+  },
 }
 
 function readEnv(): Env {
@@ -34,6 +47,8 @@ function readEnv(): Env {
     CG_BASE: Deno.env.get('CG_BASE'),
     CG_KEY_HEADER: Deno.env.get('CG_KEY_HEADER'),
     SOLANA_RPC_URL: Deno.env.get('SOLANA_RPC_URL'),
+    ALLOWED_ORIGINS: Deno.env.get('ALLOWED_ORIGINS'),
+    PUSH_ENABLED: Deno.env.get('PUSH_ENABLED'),
     PUSH_SECRET: Deno.env.get('PUSH_SECRET'),
     EXPO_PUSH_URL: Deno.env.get('EXPO_PUSH_URL'),
     WATCH,

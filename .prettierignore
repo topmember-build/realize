@@ -5,6 +5,7 @@
 /dist
 /ios
 /tmp
+/server/.edge
 pnpm-lock.yaml
 .agents
 agent

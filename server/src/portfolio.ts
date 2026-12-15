@@ -1,5 +1,5 @@
 import type { Pool, PortfolioPayload, RawBalance, TokenSnapshot } from '../../lib/realize/types'
-import { chunk, fetchPools, fetchTokenMeta, fetchTokenRisk } from './cg'
+import { chunk, fetchPools, fetchTokenMeta, getTokenRisk } from './cg'
 import type { Env } from './env'
 import { getCached, putCached } from './store'
 import { getMintFacts, getTokenBalances } from './solana'
@@ -20,12 +20,13 @@ interface TokenDetailCache {
 }
 
 async function tokenDetails(env: Env, mint: string): Promise<TokenDetailCache> {
-  const cacheKey = `tok:${mint}`
+  // v2 invalidates entries cached before risk failures stopped producing {}.
+  const cacheKey = `tok:v2:${mint}`
   const cached = await getCached<TokenDetailCache>(env, cacheKey)
   if (cached) return cached
 
   const { pools, meta } = await fetchPools(env, mint)
-  const risk = await fetchTokenRisk(env, mint)
+  const risk = await getTokenRisk(env, mint)
   const detail: TokenDetailCache = {
     pools,
     volume24hUsd: meta.volume24hUsd ?? 0,

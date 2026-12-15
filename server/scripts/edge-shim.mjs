@@ -31,6 +31,12 @@ export async function loadBundle({ bundle = '.edge/main.mjs', vars = {} } = {}) 
       get: async ([key]) => ({ value: memory.get(key) }),
       set: async ([key], value) => void memory.set(key, value),
       delete: async ([key]) => void memory.delete(key),
+      list: async function* ({ prefix = [] } = {}) {
+        const wanted = String(prefix[0] ?? '')
+        for (const [key, value] of memory) {
+          if (key.startsWith(wanted)) yield { key: [key], value }
+        }
+      },
     }),
     // The hosted runtime schedules these itself; here they are returned so a
     // caller can decide whether and how often to run them.
