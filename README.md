@@ -81,6 +81,8 @@ Realize answers one question:
 
 ## Demo
 
+▶ **[Watch the 2:25 demo on YouTube](https://youtube.com/shorts/QE2_kVcf11U)** — vertical, narrated, with sound.
+
 A 2:25 cut, recorded on the Nokia 2.3 from the release APK: the demo wallet's two numbers, the same
 wallet with nothing priceable, the demo portfolio, a position's exit detail pool by pool, the target,
 Phantom signing the memo, and the armed plan. Ten design cards carry the argument between the shots.

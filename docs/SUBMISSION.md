@@ -17,9 +17,9 @@ Mapped one-to-one to the listing's requirements. Nothing here is optional.
 
 - [x] Public GitHub repo: https://github.com/topmember-build/realize
 - [x] APK on a GitHub Release, linked from the README: https://github.com/topmember-build/realize/releases/tag/v1.0.14 (`realize-cfb0fe9.apk`, 106,587,809 bytes, sha256 `80d7cf40fac377e9ba01ec31a7265c2a1bffd1cccf209983190a0e962e2d1864`). Gates re-run on the artifact itself: package `com.realize.mobile`, versionCode 14 / versionName 1.0.14, arm64-v8a + armeabi-v7a + x86_64, 30 native libraries in the 32-bit folder, v2 signature, **signer SHA-256 `3ed4bf299690090e1bd355a386aa39ae6c735bfb3db16997e3d0f6da989229fe` - the stable release key**, bundle contains the live proxy URL and this version's copy, no credential in the bundle. v1.0.13's tag and release are deleted, so there is one download to choose and every build from here installs over it.
-- [ ] Demo video, ≤3 minutes, public link, shows the wallet flow. Cut to 2:25 — 21 scenes, ten design cards, one measured line per scene with the air either side checked; the timings, the narration and the sound cues are in `docs/DEMO-SCRIPT.md`. Waiting on the voice-over.
+- [x] Demo video, ≤3 minutes, public link, shows the wallet flow: https://youtube.com/shorts/QE2_kVcf11U (2:26, vertical, narrated). Cut to 2:25 — 21 scenes, ten design cards, one measured line per scene with the air either side checked; the timings, the narration and the sound cues are in `docs/DEMO-SCRIPT.md`.
 - [x] README with setup steps, `.env.example`, "How CoinGecko API is used", "How Solana Mobile is used".
-- [ ] 2–4 screenshots or GIFs in `docs/screenshots/`, and the demo video link in the README — both need a phone, neither has been rendered yet.
+- [ ] 2–4 screenshots or GIFs in `docs/screenshots/` — not rendered yet.
 
 ## Verified against the live deployment (not a local shim)
 
