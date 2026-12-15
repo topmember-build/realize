@@ -12,6 +12,14 @@ Track: **Long Tail — Seeker Mobile Apps with CoinGecko Data** (Solana Mobile).
 
 Live pricing proxy: `https://realize-proxy.topmemberdidit.workers.dev` — open the bare URL for an index, or `/health` for `{ok, coinGeckoKey, kv, rpc}`.
 
+<p align="center">
+  <img src="docs/screenshots/portfolio.png" width="235" alt="Demo portfolio: $18,535.88 on paper, $6,065.16 realizable" />
+  <img src="docs/screenshots/slider.png" width="235" alt="A position's liquidity slider with pool depth and fees underneath" />
+  <img src="docs/screenshots/armed.png" width="235" alt="Exit plan armed after Phantom signed a memo message" />
+</p>
+
+The three frames above are the app on the Nokia 2.3 the APK is tested on, not a mockup.
+
 ---
 
 ## The problem
@@ -89,7 +97,7 @@ CoinGecko data is attributed on every screen that shows a number: "Market data b
 ## How Solana Mobile is used
 
 - Scaffolded with `npx solana-mobile@latest create realize --template gh:solana-mobile/templates/mobile/expo-kit-minimal`.
-- `@solana-mobile/seeker-connect-react-native` for connect and signing (Mobile Wallet Adapter compatible). Arming a plan builds a memo transaction and asks the wallet to sign it without broadcasting: no fee, no funds move, and an empty demo wallet still works.
+- `@solana-mobile/seeker-connect-react-native` for connect and signing (Mobile Wallet Adapter compatible). Arming a plan asks the wallet to sign a memo message (`signMessages`) and never submits it: no fee, no funds move, nothing is broadcast, and an empty demo wallet still works.
 - Balances read over JSON-RPC from both the SPL Token and Token-2022 programs, so long-tail tokens show up.
 - Mint and freeze authority plus decimals come from `getMultipleAccounts` with `jsonParsed`.
 - Alerts are re-priced server-side on a five-minute cron. Delivery is Expo push when a Firebase config is present; without one the plan is saved locally and the token screen shows when it last fired.
@@ -186,7 +194,12 @@ Add a `google-services.json` from Firebase if you want production Expo push on A
 
 ## Demo video
 
-The three-minute walkthrough follows `docs/DEMO.md`: the demo wallet's two numbers, a connected wallet, the exit slider end to end, the pool depth behind the number, and a signed exit plan. It is recorded from the release APK on a physical device and linked from the hackathon submission. The first 34 seconds of raw footage (Nokia 2.3, Android 11) already show the install, launch, demo numbers and About screen, and are written up in `docs/SUBMISSION.md`.
+A 59.9-second cut, recorded from the release APK on a Nokia 2.3 (Android 11): the demo wallet's two
+numbers, the same wallet with nothing priceable, the demo portfolio, a position's exit detail, the
+target and the **Arm exit plan** card, Phantom signing the memo, and the armed plan. Six design cards
+carry the argument between the shots. The narration is recorded by the author; the shot-for-shot
+script, the motion and the fifteen sound cues are in [`docs/DEMO-SCRIPT.md`](docs/DEMO-SCRIPT.md).
+The masters are built by `scripts/demo/` and are never committed.
 
 The exact device pass, with pass/fail rows and the captures each step produces, is in [`docs/DEVICE-QA.md`](docs/DEVICE-QA.md).
 

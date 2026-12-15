@@ -49,5 +49,12 @@ app-example
 # local build output
 .tmp/
 
+# demo production stays local: recordings, renders and the voice track never enter the repo
+*.mp4
+*.mov
+*.webm
+*.m4a
+docs/media/
+
 # release signing material never enters the repo
 *.keystore

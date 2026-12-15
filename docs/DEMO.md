@@ -1,5 +1,10 @@
 # Demo script (3 minutes)
 
+> **The cut that exists is 59.9 seconds, and its shot-for-shot script — with the narration line for
+> every scene, the motion and the fifteen sound cues — is `docs/DEMO-SCRIPT.md`.** This file is the
+> longer three-minute plan kept for reference; parts of it (the watcher shot, the Jupiter shot) are not
+> on the current recording.
+
 The video is won in the first 15 seconds and again at the slider. Everything else is proof.
 
 ## Before you record

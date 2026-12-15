@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Realize demo cards</title>
+    <style>
+      :root {
+        --bg: #050807;
+        --ink: #f2f7f5;
+        --teal: #2fe3c4;
+        --muted: #9fb0aa;
+        --dim: #64736d;
+        --hair: rgba(47, 227, 196, 0.2);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        background: var(--bg);
+        width: 1080px;
+      }
+      .card {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background:
+          radial-gradient(1000px 760px at 86% 92%, rgba(47, 227, 196, 0.16), transparent 60%),
+          radial-gradient(760px 620px at 2% 2%, rgba(47, 227, 196, 0.07), transparent 58%),
+          var(--bg);
+        color: var(--ink);
+        font-family: 'Segoe UI', Arial, sans-serif;
+        padding: 120px 88px 96px;
+        display: flex;
+        flex-direction: column;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .kicker {
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(47, 227, 196, 0.8);
+      }
+      .idx {
+        font-size: 25px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        color: var(--dim);
+        font-variant-numeric: tabular-nums;
+      }
+      .rule {
+        height: 3px;
+        width: 118px;
+        background: var(--teal);
+        margin: 54px 0 0;
+        border-radius: 2px;
+      }
+
+      h1 {
+        font-size: 104px;
+        line-height: 1.02;
+        letter-spacing: -0.035em;
+        font-weight: 700;
+        margin-top: 68px;
+      }
+
+      /* hook */
+      .label {
+        font-size: 27px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
+      .paper {
+        margin-top: 118px;
+        font-size: 138px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        color: #77877f;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+      }
+      .paper + .label {
+        margin-top: 34px;
+      }
+      .real {
+        margin-top: 26px;
+        font-size: 196px;
+        font-weight: 800;
+        letter-spacing: -0.045em;
+        color: var(--teal);
+        font-variant-numeric: tabular-nums;
+        line-height: 0.94;
+      }
+      .real + .label {
+        margin-top: 44px;
+        color: rgba(47, 227, 196, 0.75);
+      }
+      .headed {
+        margin-top: 62px;
+        font-size: 58px;
+        line-height: 1.22;
+        font-weight: 300;
+        color: #d9e3df;
+        letter-spacing: -0.01em;
+      }
+      .headed b {
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      /* body block sits optically centred between the header rule and the foot */
+      .body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .body > :first-child {
+        margin-top: 0;
+      }
+
+      /* numbered items */
+      .items {
+        margin-top: 78px;
+        display: flex;
+        flex-direction: column;
+        gap: 54px;
+      }
+      .item {
+        display: flex;
+        gap: 34px;
+        align-items: flex-start;
+      }
+      .num {
+        font-size: 30px;
+        font-weight: 700;
+        color: rgba(47, 227, 196, 0.85);
+        letter-spacing: 0.08em;
+        padding-top: 10px;
+        font-variant-numeric: tabular-nums;
+      }
+      .item p {
+        font-size: 44px;
+        line-height: 1.28;
+        font-weight: 300;
+        color: #cfdad6;
+        letter-spacing: -0.005em;
+      }
+      .item p b {
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .note {
+        margin-top: 72px;
+        font-size: 40px;
+        line-height: 1.35;
+        font-weight: 300;
+        color: var(--muted);
+        border-left: 3px solid var(--hair);
+        padding-left: 34px;
+      }
+
+      .foot {
+        margin-top: auto;
+        border-top: 1px solid var(--hair);
+        padding-top: 42px;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 40px;
+      }
+      .foot-text {
+        font-size: 27px;
+        color: var(--muted);
+        letter-spacing: 0.01em;
+        line-height: 1.4;
+      }
+      .mark {
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--teal);
+        white-space: nowrap;
+      }
+
+      /* close */
+      .brand {
+        margin-top: 250px;
+        font-size: 186px;
+        font-weight: 800;
+        letter-spacing: -0.05em;
+        line-height: 1;
+      }
+      .brand .dot {
+        color: var(--teal);
+      }
+      .tagline {
+        margin-top: 36px;
+        font-size: 48px;
+        font-weight: 300;
+        color: #cfdad6;
+      }
+      .chips {
+        margin-top: 92px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+      .chip {
+        border: 1px solid var(--hair);
+        border-radius: 999px;
+        padding: 16px 28px;
+        font-size: 26px;
+        font-weight: 600;
+        color: #b9c8c2;
+        letter-spacing: 0.02em;
+      }
+      .chip.teal {
+        border-color: rgba(47, 227, 196, 0.55);
+        color: var(--teal);
+      }
+      .stats {
+        margin-top: 110px;
+        display: flex;
+        gap: 54px;
+      }
+      .stat-num {
+        font-size: 66px;
+        font-weight: 700;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+      }
+      .stat-label {
+        margin-top: 12px;
+        font-size: 23px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
+      .cta {
+        margin-top: auto;
+        font-size: 36px;
+        font-weight: 600;
+        color: var(--teal);
+        letter-spacing: 0.01em;
+      }
+      .fine {
+        margin-top: 22px;
+        font-size: 25px;
+        line-height: 1.5;
+        color: #6f7f79;
+        max-width: 860px;
+      }
+
+      /* Render modes used by scripts/demo/build.mjs. A unit is captured twice, over black and over
+         white; the difference between those two frames is the unit's own alpha, so hairlines and
+         dim text keep the transparency the design gave them instead of being guessed by a keyer. */
+      html.flat-black,
+      html.flat-black body,
+      html.flat-black .card {
+        background: #000 !important;
+      }
+      html.flat-white,
+      html.flat-white body,
+      html.flat-white .card {
+        background: #fff !important;
+      }
+
+      /* one-card mode: the page is exactly 1080x1920, so a screenshot needs no cropping */
+      html.one body {
+        height: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="card">
+      <div class="top">
+        <div class="kicker">Solana Mobile &middot; Realize</div>
+        <div class="idx">01 / 06</div>
+      </div>
+      <div class="rule"></div>
+
+      <div class="body">
+
+      <div class="label">Your wallet says</div>
+      <div class="paper">$18,535.88</div>
+
+      <div class="label">You could walk away with</div>
+      <div class="real">$6,065.16</div>
+
+      <p class="headed">The gap is <b>liquidity</b>, not a crash.<br />Thin pools cannot absorb a full sell.</p>
+
+      </div>
+
+      <div class="foot">
+        <span class="foot-text">Demo wallet &middot; 7 positions &middot; priced from CoinGecko pools</span>
+        <span class="mark">realize.</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="top">
+        <div class="kicker">The problem</div>
+        <div class="idx">02 / 06</div>
+      </div>
+      <div class="rule"></div>
+
+      <div class="body">
+
+      <h1>A price is not<br />an exit.</h1>
+
+      <div class="items">
+        <div class="item">
+          <div class="num">01</div>
+          <p>The quote you see is the <b>last trade</b>.<br />Your sell is the <b>next one</b>.</p>
+        </div>
+        <div class="item">
+          <div class="num">02</div>
+          <p>Long-tail pools are thin. Selling moves<br />the price <b>against you</b>, pool by pool.</p>
+        </div>
+        <div class="item">
+          <div class="num">03</div>
+          <p>Trackers value you at the top of the book,<br />then call it <b>your balance</b>.</p>
+        </div>
+      </div>
+
+      <p class="note">Paper value is a feeling.<br />Realizable value is a number.</p>
+
+      </div>
+
+      <div class="foot">
+        <span class="foot-text">51M+ tokens onchain. Most pools could be drained by one sell.</span>
+        <span class="mark">realize.</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="top">
+        <div class="kicker">How Realize prices it</div>
+        <div class="idx">03 / 06</div>
+      </div>
+      <div class="rule"></div>
+
+      <div class="body">
+
+      <h1>Sell the whole<br />position. Pool<br />by pool.</h1>
+
+      <div class="items">
+        <div class="item">
+          <div class="num">01</div>
+          <p>Read every token in the wallet, across<br /><b>both</b> Solana token programs.</p>
+        </div>
+        <div class="item">
+          <div class="num">02</div>
+          <p>Find every pool <b>CoinGecko indexes</b><br />for that token, with its live depth.</p>
+        </div>
+        <div class="item">
+          <div class="num">03</div>
+          <p>Simulate a <b>constant-product sell</b>,<br />deepest pool first, fees included.</p>
+        </div>
+        <div class="item">
+          <div class="num">04</div>
+          <p>Cap at 99.9% of reserves, add the pools,<br />show the <b>working</b> underneath.</p>
+        </div>
+      </div>
+
+      </div>
+
+      <div class="foot">
+        <span class="foot-text">An estimate from real reserves, never a promise of a fill.</span>
+        <span class="mark">realize.</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="top">
+        <div class="kicker">Why the phone</div>
+        <div class="idx">04 / 06</div>
+      </div>
+      <div class="rule"></div>
+
+      <div class="body">
+
+      <h1>An exit you<br />can price from<br />anywhere.</h1>
+
+      <div class="items">
+        <div class="item">
+          <div class="num">01</div>
+          <p><b>Seeker Connect</b> gives the app a session.<br />Never a seed phrase.</p>
+        </div>
+        <div class="item">
+          <div class="num">02</div>
+          <p>Arm a plan with <b>one memo signature</b>.<br />No fee payer, nothing broadcast.</p>
+        </div>
+        <div class="item">
+          <div class="num">03</div>
+          <p>The proxy <b>re-prices every five minutes</b>,<br />so the plan is current when the exit opens.</p>
+        </div>
+      </div>
+
+      </div>
+
+      <div class="foot">
+        <span class="foot-text">Built for Seeker &middot; installs on Android 7 and up</span>
+        <span class="mark">realize.</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="top">
+        <div class="kicker">Under the hood</div>
+        <div class="idx">05 / 06</div>
+      </div>
+      <div class="rule"></div>
+
+      <div class="body">
+
+      <h1>The key never<br />ships.</h1>
+
+      <div class="items">
+        <div class="item">
+          <div class="num">01</div>
+          <p>CoinGecko and RPC keys live in a<br /><b>Cloudflare Worker</b>, not the APK.</p>
+        </div>
+        <div class="item">
+          <div class="num">02</div>
+          <p>CI scans the release bundle for both<br />credentials <b>before</b> it signs anything.</p>
+        </div>
+        <div class="item">
+          <div class="num">03</div>
+          <p>Native Android from the official template,<br />built and <b>signed in GitHub Actions</b>.</p>
+        </div>
+      </div>
+
+      <p class="note">Market data by CoinGecko &mdash; attributed on every screen.</p>
+
+      </div>
+
+      <div class="foot">
+        <span class="foot-text">116 tests &middot; 32-bit and 64-bit &middot; installs over the last build</span>
+        <span class="mark">realize.</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="top">
+        <div class="kicker">Long Tail &middot; Seeker Mobile Apps</div>
+        <div class="idx">06 / 06</div>
+      </div>
+      <div class="rule"></div>
+
+      <div class="body">
+
+      <div class="brand">realize<span class="dot">.</span></div>
+      <div class="tagline">What your bags are actually worth.</div>
+
+      <div class="chips">
+        <span class="chip teal">CoinGecko Onchain</span>
+        <span class="chip">Seeker Connect</span>
+        <span class="chip">Native Android</span>
+        <span class="chip">No key in the APK</span>
+      </div>
+
+      <div class="stats">
+        <div>
+          <div class="stat-num">2</div>
+          <div class="stat-label">values</div>
+        </div>
+        <div>
+          <div class="stat-num">$0</div>
+          <div class="stat-label">to arm</div>
+        </div>
+        <div>
+          <div class="stat-num">5 min</div>
+          <div class="stat-label">re-price</div>
+        </div>
+      </div>
+
+      </div>
+
+      <div class="cta">github.com/topmember-build/realize</div>
+      <p class="fine">
+        Opens on a labelled demo wallet. Connect Seeker, Phantom or Solflare when you want your own
+        numbers.
+      </p>
+    </section>
+
+    <script>
+      // Render modes, read by scripts/demo/build.mjs. Each card is captured as separate layers so
+      // ffmpeg can stagger them; text is never scaled, only translated and faded.
+      //
+      //   ?card=N        page is exactly that card (1-6), 1080x1920, nothing else on it
+      //   ?only=plate    card background only, no text
+      //   ?only=unit&u=i one reveal unit of the card, everything else hidden (layout kept)
+      //   ?bg=black|white      solid backdrop, so the two captures of a unit can be differenced
+      //                        into exact alpha: L = c*a, W = c*a + (1-a), so a = 1 - (W - L)
+      //
+      // A reveal unit is a heading, a body row, the footer — whatever should arrive on its own beat.
+      // Units are derived from the DOM, in reading order, so the page and the film cannot disagree.
+      const params = new URLSearchParams(location.search)
+      const only = params.get('only')
+      const root = document.documentElement
+      const bg = params.get('bg')
+      if (bg === 'black') root.classList.add('flat-black')
+      if (bg === 'white') root.classList.add('flat-white')
+
+      const unitsOf = (card) => {
+        const units = []
+        const walk = (el) => {
+          for (const child of [...el.children]) {
+            if (child.classList.contains('rule')) continue
+            if (child.classList.contains('body') || child.classList.contains('items')) {
+              walk(child)
+              continue
+            }
+            const unit = [child]
+            if (child.classList.contains('top')) {
+              const rule = child.nextElementSibling
+              if (rule && rule.classList.contains('rule')) unit.push(rule)
+            }
+            units.push(unit)
+          }
+        }
+        walk(card)
+        return units
+      }
+
+      const cards = [...document.querySelectorAll('.card')]
+      const library = cards.map(unitsOf)
+
+      const wanted = Number(params.get('card') || 0)
+      if (wanted >= 1 && wanted <= cards.length) {
+        root.classList.add('one')
+        cards.forEach((card, index) => {
+          if (index !== wanted - 1) card.style.display = 'none'
+        })
+      }
+
+      const hideUnit = (unit) => unit.forEach((el) => (el.style.visibility = 'hidden'))
+
+      if (only === 'plate') {
+        library.forEach((units) => units.forEach(hideUnit))
+      } else if (only === 'unit') {
+        const index = Number(params.get('u') || 0)
+        library.forEach((units) => units.forEach((unit, i) => i !== index && hideUnit(unit)))
+      }
+
+      // Let the render script read the unit count instead of hard-coding it.
+      document.title = `units=${library[wanted - 1] ? library[wanted - 1].length : 0}`
+    </script>
+  </body>
+</html>
