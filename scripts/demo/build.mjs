@@ -22,9 +22,9 @@ import { join } from 'node:path'
 const SRC = 'C:/Users/user/Downloads/document_5839298778133176304.mp4'
 const OUT = 'C:/Users/user/AppData/Local/Temp/opencode/realize-demo'
 const CARDS = 'C:/Users/user/Documents/Default Project/realize/docs/media/out'
-const SILENT = 'C:/Users/user/Downloads/realize-demo-v1.0.14-r2-silent.mp4'
-const MIXED = 'C:/Users/user/Downloads/realize-demo-v1.0.14-r2-with-sfx.mp4'
-const WAV = 'C:/Users/user/Downloads/realize-demo-sfx-v1.0.14-r2.wav'
+const SILENT = 'C:/Users/user/Downloads/realize-demo-v1.0.14-r4-silent.mp4'
+const MIXED = 'C:/Users/user/Downloads/realize-demo-v1.0.14-r4-with-sfx.mp4'
+const WAV = 'C:/Users/user/Downloads/realize-demo-sfx-v1.0.14-r4.wav'
 const TIMELINE = join(CARDS, 'timeline.json')
 const FONT_BOLD = 'C:/Windows/Fonts/segoeuib.ttf'.replace(':', '\\:')
 const FONT = 'C:/Windows/Fonts/segoeui.ttf'.replace(':', '\\:')
@@ -37,80 +37,126 @@ const FONT = 'C:/Windows/Fonts/segoeui.ttf'.replace(':', '\\:')
 // air on both sides. Change a duration here, run `node scripts/demo/vo.mjs`, and it will tell you
 // which line no longer fits.
 const scenes = [
-  { id: 's01', card: 1, dur: 6.8, fadeIn: 0.5, cues: [{ at: 0.6, kind: 'thump' }] },
+  { id: 's01', card: 1, dur: 9.6, fadeIn: 0.5, cues: [{ at: 0.6, kind: 'thump' }] },
   {
     id: 's02',
     from: 0.0,
-    to: 4.4,
+    to: 4.1,
     chapter: '00 / THE WALLET',
-    caption: 'Same wallet. Same prices. Two numbers.',
+    caption: 'Two numbers, one wallet.',
     cues: [{ at: 0.2, kind: 'swipe' }],
   },
-  { id: 's03', card: 2, dur: 6.6, cues: [{ at: 0.6, kind: 'thump' }] },
-  { id: 's04', card: 3, dur: 7.8, cues: [{ at: 0.6, kind: 'thump' }] },
+  { id: 's03', card: 2, dur: 9.4, cues: [{ at: 0.6, kind: 'thump' }] },
   {
-    id: 's05',
-    from: 42.0,
-    to: 44.4,
-    chapter: '01 / CONNECT',
-    caption: 'A real wallet. Nothing to price.',
-    // Nothing is tapped on screen in this beat, so it gets a cut accent, not an interaction.
-    cues: [{ at: 0.05, kind: 'swipe' }],
+    id: 's04',
+    from: 4.4,
+    to: 8.4,
+    chapter: '00 / THE WALLET',
+    caption: 'Seven positions. Two cannot be sold.',
+    // The scrolled list: AIRX -100%, TRLLN -98%, MOONPUP -64%, PTS, SOL, SKR, USDC.
+    cues: [{ at: 0.8, kind: 'swipe' }],
   },
+  { id: 's05', card: 3, dur: 9.8, cues: [{ at: 0.6, kind: 'thump' }] },
   {
     id: 's06',
-    from: 44.4,
-    to: 48.6,
-    chapter: '02 / THE DEMO WALLET',
-    caption: 'Demo wallet: the whole flow, no funds.',
-    cues: [{ at: 0.25, kind: 'swipe' }],
+    from: 43.8,
+    to: 49.0,
+    chapter: '01 / THE MODEL',
+    caption: 'Paper value, realizable value.',
+    // The demo home: hero pair, the position list, then "How we get this number" and the CoinGecko line.
+    cues: [{ at: 0.2, kind: 'swipe' }],
   },
-  {
-    id: 's07',
-    from: 48.6,
-    to: 51.6,
-    chapter: '03 / THE POSITION',
-    caption: 'Every pool, deepest first.',
-    // The token detail opens at 49.9 s in the source, 1.3 s into this scene.
-    cues: [{ at: 1.3, kind: 'tap' }],
-  },
+  { id: 's07', card: 4, dur: 9.8, cues: [{ at: 0.6, kind: 'thump' }] },
   {
     id: 's08',
-    from: 51.6,
-    to: 54.0,
-    chapter: '03 / THE POSITION',
-    caption: 'Arm the target you would sell at.',
-    // The Arm button is pressed at 53.4 s in the source, 1.8 s into this scene.
-    cues: [{ at: 1.8, kind: 'arm' }],
+    from: 49.2,
+    to: 54.4,
+    chapter: '01 / THE MODEL',
+    caption: 'Pool by pool, fees included.',
+    // USDC opens at 49.6; the 100% slider and payout split follow, then the pools and the target chips.
+    cues: [
+      { at: 0.6, kind: 'tap' },
+      { at: 3.0, kind: 'swipe' },
+    ],
+  },
+  { id: 's09', card: 5, dur: 10.4, cues: [{ at: 0.6, kind: 'thump' }] },
+  { id: 's10', card: 6, dur: 8.6, cues: [{ at: 0.6, kind: 'thump' }] },
+  { id: 's11', card: 8, dur: 9.0, cues: [{ at: 0.6, kind: 'thump' }] },
+  {
+    id: 's12',
+    from: 29.6,
+    to: 34.8,
+    chapter: '02 / THE WALLET',
+    caption: 'One consent sheet. The keys stay put.',
+    // Phantom's sheet has been up since 29.1; the Connect button is live from 31.5.
+    cues: [{ at: 2.4, kind: 'tap' }],
   },
   {
-    id: 's09',
-    from: 113.0,
-    to: 117.6,
-    chapter: '04 / THE PLAN',
+    id: 's13',
+    from: 37.8,
+    to: 41.4,
+    chapter: '02 / THE WALLET',
+    caption: 'Demo wallet: the whole flow, no funds.',
+    // The labelled demo takes over at 37.9 and the connected toast fires; pricing starts at 41.0.
+    cues: [{ at: 0.5, kind: 'success' }],
+  },
+  {
+    id: 's14',
+    from: 41.4,
+    to: 43.8,
+    hold: 2.4,
+    chapter: '02 / THE WALLET',
+    caption: 'A real wallet, nothing priceable.',
+    // Loading at 41.4, "Nothing we can price in this wallet" from 42.1. The screen is still, so it holds.
+    cues: [{ at: 0.8, kind: 'swipe' }],
+  },
+  {
+    id: 's15',
+    from: 113.9,
+    to: 118.2,
+    hold: 0.8,
+    chapter: '03 / THE PLAN',
     caption: 'Phantom signs a memo. Nothing broadcast.',
-    // The sheet arrives at 113.5 and Confirm is tapped at 117.2.
+    // The sheet is up from 113.8 and closes at 118.3; Confirm is pressed at 117.5.
     cues: [
-      { at: 0.5, kind: 'swipe' },
-      { at: 4.2, kind: 'tap' },
+      { at: 0.4, kind: 'swipe' },
+      { at: 3.6, kind: 'tap' },
     ],
   },
   {
-    id: 's10',
-    from: 119.9,
-    to: 122.2,
-    chapter: '04 / THE PLAN',
+    id: 's16',
+    from: 118.8,
+    to: 125.0,
+    chapter: '03 / THE PLAN',
     caption: 'Signed, armed, re-priced every five minutes.',
-    // "Exit plan armed" with the signature is legible from 120.4 and the screen scrolls at 122.0,
-    // so the scene starts on it and ends before the proof leaves the top of the frame.
-    cues: [{ at: 0.3, kind: 'success' }],
+    // The signed-memo toast sits at the foot of the detail page from 118.9.
+    cues: [{ at: 0.2, kind: 'success' }],
   },
-  { id: 's12', card: 4, dur: 6.8, cues: [{ at: 0.6, kind: 'thump' }] },
-  { id: 's13', card: 5, dur: 7.0, cues: [{ at: 0.6, kind: 'thump' }] },
-  { id: 's14', card: 6, dur: 7.4, fadeOut: 0.6, cues: [{ at: 0.6, kind: 'thump' }] },
+  {
+    id: 's17',
+    from: 125.4,
+    to: 128.6,
+    chapter: '03 / THE PLAN',
+    caption: 'The plan lives on the home screen.',
+    // Home scrolled at 125.6, back at the top with the demo toast by 127.0.
+    cues: [{ at: 0.2, kind: 'swipe' }],
+  },
+  {
+    id: 's18',
+    from: 128.6,
+    to: 130.6,
+    hold: 1.0,
+    chapter: '03 / THE PLAN',
+    caption: 'The number is not the money.',
+    // The in-app explainer, still on screen at 130.6; the recorder stops at 131.
+    cues: [{ at: 0.3, kind: 'swipe' }],
+  },
+  { id: 's19', card: 7, dur: 10.6, cues: [{ at: 0.6, kind: 'thump' }] },
+  { id: 's20', card: 9, dur: 8.0, cues: [{ at: 0.6, kind: 'thump' }] },
+  { id: 's21', card: 10, dur: 10.4, fadeOut: 0.6, cues: [{ at: 0.6, kind: 'thump' }] },
 ]
 
-const duration = (scene) => (scene.card ? scene.dur : scene.to - scene.from)
+const duration = (scene) => (scene.card ? scene.dur : scene.to - scene.from + (scene.hold ?? 0))
 
 let clock = 0
 for (const scene of scenes) {
@@ -136,6 +182,7 @@ writeFileSync(
         start: s.start,
         end: s.end,
         dur: s.dur,
+        card: s.card ?? null,
         chapter: s.chapter ?? null,
         caption: s.caption ?? null,
         cueTimes: (s.cues ?? []).map((c) => ({ ...c, at: Number((s.start + c.at).toFixed(3)) })),
@@ -158,6 +205,13 @@ const run = (args) => {
     console.error('ffmpeg failed:', args.join(' '))
     throw error
   }
+}
+
+// DRY=1 stops once the timeline is written. vo.mjs reads that file to measure every line against the
+// scene it sits in, so the durations can be settled before ten minutes of rendering.
+if (process.env.DRY) {
+  console.log(`dry run: ${TOTAL.toFixed(2)}s, ${scenes.length} scenes, timeline written`)
+  process.exit(0)
 }
 
 const probe = (args) => execFileSync('ffprobe', ['-v', 'error', ...args], { encoding: 'utf8' }).trim()
@@ -299,7 +353,8 @@ for (const scene of scenes) {
     // A taller frame would have its bottom edge sliced off by the band, which reads as a mistake.
     const pan = `44*min(1,max(0,t/${dur.toFixed(3)}))`
     const graph = [
-      `[0:v]trim=start=${scene.from}:end=${scene.to},setpts=PTS-STARTPTS,fps=${FPS},split=2[a][b]`,
+      // Some beats are a still screen: clone the last frame instead of cutting the beat short.
+      `[0:v]trim=start=${scene.from}:end=${scene.to},setpts=PTS-STARTPTS${scene.hold ? `,tpad=stop_mode=clone:stop_duration=${scene.hold}` : ''},fps=${FPS},split=2[a][b]`,
       '[a]scale=1200:2160:force_original_aspect_ratio=increase,crop=1200:2160,boxblur=90:3,eq=brightness=-0.4:saturation=0.62[bg]',
       // The recording is a bare screen capture: it ends mid-row. The bezel, rounded mask and shadow
       // turn it into a phone, so the last row reads as the bottom of a device rather than a crop.

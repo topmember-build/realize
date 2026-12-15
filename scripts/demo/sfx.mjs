@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const TIMELINE = 'C:/Users/user/Documents/Default Project/realize/docs/media/out/timeline.json'
-const OUT = 'C:/Users/user/Downloads/realize-demo-sfx-v1.0.14-r2.wav'
+const OUT = 'C:/Users/user/Downloads/realize-demo-sfx-v1.0.14-r4.wav'
 
 const timeline = JSON.parse(readFileSync(TIMELINE, 'utf8'))
 const TOTAL = timeline.total

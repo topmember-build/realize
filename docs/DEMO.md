@@ -1,7 +1,7 @@
 # Demo script (3 minutes)
 
-> **The cut that exists is 65.7 seconds, and its shot-for-shot script — with the narration line for
-> every scene, the motion and the fourteen sound cues — is `docs/DEMO-SCRIPT.md`.** This file is the
+> **The cut that exists is 2:25, and its shot-for-shot script — with the narration line for
+> every scene, the motion and the twenty-three sound cues — is `docs/DEMO-SCRIPT.md`.** This file is the
 > longer three-minute plan kept for reference; parts of it (the watcher shot, the Jupiter shot) are not
 > on the current recording.
 

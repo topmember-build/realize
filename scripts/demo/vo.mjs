@@ -3,15 +3,18 @@
 //   node scripts/demo/vo.mjs            # checks every line, rewrites docs/DEMO-SCRIPT.md
 //   node scripts/demo/vo.mjs --check    # checks only, exits non-zero when a line does not fit
 //
-// The narration used to be prose with a guess beside it ("about 150 words per minute"), and the
-// guess was wrong: several lines needed 190+ wpm to fit their scene, so a real read ran past the
-// cut. This file is the fix. Every line lives here with the scene it belongs to, and its length is
-// estimated from syllables and the pauses the punctuation forces, not from words per minute. A line
-// that does not fit its scene with air on both sides fails the build.
+// Every line lives here with the scene it belongs to, and its length is estimated from syllables and
+// the pauses the punctuation forces. Two rules are enforced, and both have burned this project:
 //
-// The estimate is deliberately conservative: 3.9 syllables a second is a calm presentational pace,
-// and full stops are charged 0.30 s. If a take comes in shorter than the table, that is fine — it
-// leaves room. If it comes in longer, the line needs fewer words, not a longer scene.
+//   1. A line must fit its scene with air on both sides. The first script needed 190+ wpm to fit, so
+//      a real read ran past the picture.
+//   2. A scene must not hold much more than its line. The second cut left two seconds of silence on
+//      card after card, which reads as a video that has stopped talking.
+//
+// The pace is calibrated from the author's own recording, not from a guess: decoding the Clipchamp
+// export of the 65.7 s cut and measuring speech runs against the scene windows gives 4.7 syllables a
+// second, with the detector clipping the soft edges of each run. 4.5 is used here, which leaves a
+// little headroom without turning the read into a rush.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -19,46 +22,63 @@ const ROOT = process.cwd()
 const TIMELINE = join(ROOT, 'docs/media/out/timeline.json')
 const DOC = join(ROOT, 'docs/DEMO-SCRIPT.md')
 
-const SYL_PER_SEC = 3.9
+const SYL_PER_SEC = 4.5
 const STOP = 0.3
 const COMMA = 0.1
 const BASE = 0.12
 const LEAD = 0.35
 const TAIL = 0.35
 const TIGHT = 0.35
+const AIRY = 1.8
 
 // One line per scene. The keys are the scene ids in scripts/demo/build.mjs; a missing or extra key
 // is an error, so a re-cut cannot silently orphan a line.
 const lines = {
-  s01: 'Your wallet says eighteen thousand dollars. Sell today, six thousand and sixty-five.',
-  s02: 'Same wallet, same prices, two numbers.',
-  s03: "A price is not an exit. Thin pools can't absorb a full sell.",
-  s04: 'Sell the whole position — every pool CoinGecko indexes, deepest first, fees included.',
-  s05: 'Nothing to price.',
-  s06: 'So the demo takes over.',
-  s07: 'Paper, depth, and the sale.',
-  s08: 'Arm your target.',
-  s09: 'Phantom signs a memo. Nothing is broadcast.',
-  s10: 'Signed and armed.',
-  s12: 'This belongs on a phone. Seeker Connect hands the app a session, not a seed phrase.',
-  s13: 'The keys never ship. They live in a Worker, and CI scans the APK for them.',
-  s14: "Realize. What your bags are actually worth. The repo's in the description.",
+  s01: 'Your wallet says eighteen thousand five hundred dollars. Sell the whole position today and it realises six thousand and sixty-five.',
+  s02: 'Two numbers: what it claims, and what a sale pays.',
+  s03: 'A price is not an exit. The quote you see is the last trade; your sell is the next one, and it walks the price down pool by pool.',
+  s04: 'Seven positions, and two cannot be sold.',
+  s05: 'So Realize prices the sale, not the price: every pool CoinGecko indexes, deepest first, each fee taken, capped at 99.9% of the deepest reserve.',
+  s06: 'Paper value, realizable value, and the method underneath.',
+  s07: 'Sold in full into three pools it returns one thousand eight hundred and forty-five. The four dollars and sixty-six cents it costs is the honest number.',
+  s08: 'The payout split, the pools it drew on, and the target you would still sell at.',
+  s09: 'And what this is not: not a quote, not a route, not a guarantee, and not a trigger. The plan is armed and re-priced; it has never fired on hardware.',
+  s10: 'This belongs on the phone. Seeker Connect hands the app a session, never a seed phrase, and the wallet keeps the keys.',
+  s11: 'The CoinGecko and RPC keys live in a Cloudflare Worker, never in the APK. CI scans the bundle before it signs.',
+  s12: 'One consent sheet, naming the proxy. The keys stay in the wallet.',
+  s13: 'The labelled demo takes over.',
+  s14: 'A real wallet with nothing priceable. It says so.',
+  s15: 'Phantom signs a memo naming the target, and broadcasts nothing.',
+  s16: 'Signed, armed, and re-priced every five minutes, with the signature kept on the plan.',
+  s17: 'The plan sits on the home screen.',
+  s18: 'The number is not the money.',
+  s19: 'Every five minutes the proxy re-prices and compares the result with your target. It is a heads-up, not a trade: nothing here can sign for you.',
+  s20: 'Install the APK from Releases on any Android phone. Android 7 and up, 32-bit and 64-bit, signed by CI.',
+  s21: 'Realize. What your bags are actually worth. Native Android, price data by CoinGecko, and the repo and the APK are in the description.',
 }
 
 const picture = {
-  s01: 'Card: **$18,535.88** on paper → **$6,065.16** if sold, −67%.',
-  s02: 'The app on the labelled demo wallet: the same two numbers, then the first positions.',
-  s03: 'Card: **A price is not an exit.** Three reasons.',
-  s04: 'Card: **Sell the whole position. Pool by pool.** Four steps.',
-  s05: 'Phone: **"Nothing we can price in this wallet"**, then the demo portfolio replaces it.',
-  s06: 'The demo list scrolls: AIRX −100%, TRLLN −98%, MOONPUP −64%, paper beside real.',
-  s07: 'USDC exit detail: $1,850.00 paper → **$1,845.34** real, 0.3% impact, the 100% slider.',
-  s08: 'The target chips at 50%, then **Arm exit plan · $925.00**.',
-  s09: "Phantom's **Sign message** sheet: the memo `realize:exit:v1:…:target=925USD`, then **Confirm**.",
-  s10: '**Exit plan armed** with the signature, the target still 50%.',
-  s12: 'Card: **An exit you can price from anywhere.** Seeker Connect, one memo signature, the proxy.',
-  s13: 'Card: **The key never ships.** Worker-side keys, CI scanning the bundle, the native template.',
-  s14: 'Closing card: realize, the four chips, repo link, "Opens on a labelled demo wallet".',
+  s01: 'Card 1: **$18,535.88** on paper → **$6,065.16** if sold, −67%.',
+  s02: 'The demo home: **THE WALLET SAYS** $18,535.88 over **YOU COULD EXIT WITH** $6,065.16.',
+  s03: 'Card 2: **A price is not an exit.** Three reasons.',
+  s04: 'The scrolled list: AIRX −100%, TRLLN −98%, MOONPUP −64%, then PTS, SOL, SKR, USDC.',
+  s05: 'Card 3: **Sell the whole position. Pool by pool.** Four steps.',
+  s06: 'The demo home again: both hero cards, the seven positions, **How we get this number**, Market data by CoinGecko.',
+  s07: 'Card 4: **One position, worked out.** $1,850.00 in, $1,845.34 out, 0.3% impact, three pools.',
+  s08: 'USDC exit detail: the 100% slider, the payout split, **WHERE THE DEPTH IS**, then the 25/50/75 chips and **Arm exit plan**.',
+  s09: 'Card 5: **What this is not.** Quote, route, guarantee, trigger.',
+  s10: 'Card 6: **An exit you can price from anywhere.** Seeker Connect, one memo signature, the proxy.',
+  s11: 'Card 8: **The key never ships.** Worker-held keys, the CI scan, a template build signed in Actions.',
+  s12: 'Phantom’s connect sheet naming `realize-proxy.topmemberdidit.workers.dev`, **Account 1**, then **Connect**.',
+  s13: 'The labelled demo portfolio takes over; the “Demo portfolio · wallet connected” toast fires.',
+  s14: '**Nothing we can price in this wallet** on a real, empty wallet, with the demo button underneath.',
+  s15: 'Phantom’s **Sign message** sheet: the memo `realize:exit:v1:…:target=925USD`, then **Confirm**.',
+  s16: 'USDC detail with the signed-memo toast, `3onih2qtw…`, and the same $1,845.34.',
+  s17: 'Home scrolled with the demo toast, then the top of the home screen.',
+  s18: 'The in-app explainer: **The number is not the money.**',
+  s19: 'Card 7: **Armed means watched.** Five-minute cron, target comparison, keys stay put.',
+  s20: 'Card 9: **Four minutes, no funds.** Install, demo wallet, connect, About.',
+  s21: 'Card 10: closing: realize, the four chips, repo link, “Opens on a labelled demo wallet”.',
 }
 
 function syllables(word) {
@@ -105,6 +125,7 @@ const rows = scenes.map((scene) => {
 
 const problems = rows.filter((r) => r.slack < 0)
 const tight = rows.filter((r) => r.slack >= 0 && r.slack < TIGHT)
+const airy = rows.filter((r) => r.slack > AIRY)
 const words = rows.reduce((n, r) => n + r.line.split(/\s+/).filter(Boolean).length, 0)
 const speech = rows.reduce((n, r) => n + r.speak, 0)
 
@@ -123,6 +144,19 @@ const cueRows = scenes
   .map((c) => `| ${clock(c.at)} | ${cueKinds[c.kind] ?? c.kind} |`)
   .join('\n')
 
+const cardScenes = scenes.filter((s) => s.card).map((s) => s.id)
+const footage = scenes.filter((s) => !s.card).map((s) => s.id)
+const range = (ids) => {
+  const numbers = ids.map((id) => Number(id.slice(1)))
+  const out = []
+  for (const n of numbers) {
+    const last = out[out.length - 1]
+    if (last && last[1] === n - 1) last[1] = n
+    else out.push([n, n])
+  }
+  return out.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ')
+}
+
 const doc = `# Realize — demo script (shot for shot)
 
 Generated by \`scripts/demo/vo.mjs\` from the cut itself. Do not hand-edit the tables: change the
@@ -130,8 +164,8 @@ line in that file, run \`node scripts/demo/vo.mjs\`, and the timings are recompu
 
 Two masters, same picture (${clock(timeline.total)}, ${timeline.fps} fps, 1080×1920):
 
-- **\`realize-demo-v1.0.14-r2-silent.mp4\`** — no audio.
-- **\`realize-demo-v1.0.14-r2-with-sfx.mp4\`** — the same cut with the interaction sounds attached.
+- **\`realize-demo-v1.0.14-r4-silent.mp4\`** — no audio.
+- **\`realize-demo-v1.0.14-r4-with-sfx.mp4\`** — the same cut with the interaction sounds attached.
 
 ## How to record it
 
@@ -140,7 +174,7 @@ finish inside the **Speak** column — that column is the length the scene holds
 both sides. It is a ceiling, not a target: ending half a second early is normal. If a take is longer,
 re-take it shorter; never slow the picture down and never let a line run into the next scene.
 
-1. New video project in Clipchamp, import **\`realize-demo-v1.0.14-r2-with-sfx.mp4\`**, drop it on the
+1. New video project in Clipchamp, import **\`realize-demo-v1.0.14-r4-with-sfx.mp4\`**, drop it on the
    timeline at 0:00.
 2. Park the playhead at the line's **In** time, press Record, say one line, stop. Clipchamp drops the
    take on the track above the video at the playhead.
@@ -159,8 +193,8 @@ re-take it shorter; never slow the picture down and never let a line run into th
 ## The story in one breath
 
 A wallet shows a number that isn't money. Realize prices the exit instead — on the phone, from the
-pools that would actually absorb the sell. The proof at the end is a real signature from an empty
-wallet on a Nokia 2.3, not a mock-up.
+pools that would actually absorb the sell — then lets you arm a target with one memo signature. The
+proof is a real signature from an empty wallet on a Nokia 2.3, not a mock-up.
 
 ## Scenes
 
@@ -168,7 +202,8 @@ wallet on a Nokia 2.3, not a mock-up.
 |---|----|-----|-------|---------|-----------|-----|
 ${table}
 
-${words} words in ${clock(timeline.total)}, ${((speech / timeline.total) * 100).toFixed(0)}% of the cut spent speaking. Scenes 2 and 5–10 are the real app, recorded on the Nokia 2.3 the APK is tested on. Nothing in the video is a mock or a re-creation.
+${words} words in ${clock(timeline.total)}, ${((speech / timeline.total) * 100).toFixed(0)}% of the cut spent speaking. Scenes ${range(footage)} are the real app, recorded on the Nokia 2.3 the APK is
+tested on; scenes ${range(cardScenes)} are the ten design cards. Nothing in the video is a mock or a re-creation.
 
 ## Motion already in the cut
 
@@ -192,12 +227,12 @@ ${cueRows}
 
 ## Mix and export
 
-- Pictures: \`realize-demo-v1.0.14-r2-silent.mp4\` — 1080×1920, 30 fps, no audio.
-- Pictures with cues: \`realize-demo-v1.0.14-r2-with-sfx.mp4\` — import **this** one, then add the voice.
-- Separate track: \`realize-demo-sfx-v1.0.14-r2.wav\` if you would rather place the cues yourself.
+- Pictures: \`realize-demo-v1.0.14-r4-silent.mp4\` — 1080×1920, 30 fps, no audio.
+- Pictures with cues: \`realize-demo-v1.0.14-r4-with-sfx.mp4\` — import **this** one, then add the voice.
+- Separate track: \`realize-demo-sfx-v1.0.14-r4.wav\` if you would rather place the cues yourself.
 - Narration −16 LUFS, peaks under −3 dB. Music bed −28 to −24 LUFS, ducked 6 dB while speaking.
 - One calm, mid-tempo track, no vocal, no drop. This is an explainer, not a montage.
-- Export 1080×1920, 30 fps, H.264 ~10 Mbps, AAC 192 kbps. Name it \`realize-demo-v1.0.14-r2.mp4\`.
+- Export 1080×1920, 30 fps, H.264 ~10 Mbps, AAC 192 kbps. Name it \`realize-demo-v1.0.14-r4.mp4\`.
 - Watch the export once with headphones: every line inside its scene, no clipping, the signature line
   on screen long enough to read, and each tap still landing on its tap.
 
@@ -212,23 +247,30 @@ ${cueRows}
 
 - That a signature broadcast anything. It signs a memo; \`docs/DEVICE-QA.md\` records what was on screen.
 - That the numbers are quotes. They are estimates from indexed pool reserves.
-- That the watcher fired. It has not been triggered on hardware yet; scene 10 says "armed", not "fired".
+- That the watcher fired. It has not been triggered on hardware yet; the narration says "armed", and
+  the limits card says so out loud.
 `
 
 const checkOnly = process.argv.includes('--check')
 if (!checkOnly) writeFileSync(DOC, doc, 'utf8')
 
 for (const r of rows) {
-  const line = `  ${r.scene.id}  ${clock(r.scene.start)}–${clock(r.scene.end)}  line ${r.speak.toFixed(1)}s  air ${r.slack >= 0 ? '+' : ''}${r.slack.toFixed(1)}s`
-  console.log(`${r.slack < 0 ? 'OVER ' : r.slack < TIGHT ? 'tight' : 'ok   '}${line}`)
+  const state = r.slack < 0 ? 'OVER ' : r.slack < TIGHT ? 'tight' : r.slack > AIRY ? 'AIRY ' : 'ok   '
+  console.log(
+    `${state}  ${r.scene.id}  ${clock(r.scene.start)}–${clock(r.scene.end)}  line ${r.speak.toFixed(1)}s  air ${r.slack >= 0 ? '+' : ''}${r.slack.toFixed(1)}s`,
+  )
 }
 
 if (problems.length) {
   console.error(`\n${problems.length} line(s) do not fit their scene. Cut words or lengthen the scene:`)
   for (const p of problems)
     console.error(`  ${p.scene.id}: needs ${(p.speak + LEAD + TAIL).toFixed(2)}s, has ${p.window.toFixed(2)}s`)
-  process.exit(1)
 }
+if (airy.length) {
+  console.error(`\n${airy.length} scene(s) hold more than ${AIRY}s of silence after their line:`)
+  for (const p of airy) console.error(`  ${p.scene.id}: ${p.slack.toFixed(2)}s of air in ${p.window.toFixed(2)}s`)
+}
+if (problems.length || airy.length) process.exit(1)
 if (tight.length) console.warn(`\n${tight.length} line(s) are within ${TIGHT}s of the end of their scene.`)
 console.log(
   `\ntotal ${clock(timeline.total)} · ${words} words · ${((speech / timeline.total) * 100).toFixed(0)}% speaking${checkOnly ? '' : ` · wrote ${DOC}`}`,
