@@ -29,11 +29,28 @@ const write = (name, w, h, pixels) => {
   const work = mkdtempSync(join(tmpdir(), 'phone-'))
   const raw = join(work, 'f.raw')
   writeFileSync(raw, pixels)
-  execFileSync('ffmpeg', [
-    '-nostdin', '-hide_banner', '-loglevel', 'error', '-y',
-    '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${w}x${h}`, '-i', raw,
-    '-frames:v', '1', join(outDir, name),
-  ], { stdio: 'inherit' })
+  execFileSync(
+    'ffmpeg',
+    [
+      '-nostdin',
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-y',
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'rgba',
+      '-s',
+      `${w}x${h}`,
+      '-i',
+      raw,
+      '-frames:v',
+      '1',
+      join(outDir, name),
+    ],
+    { stdio: 'inherit' },
+  )
   rmSync(work, { recursive: true, force: true })
   console.log(`wrote ${join(outDir, name)}  ${w}x${h}`)
 }

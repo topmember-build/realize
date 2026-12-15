@@ -29,8 +29,7 @@
         overflow: hidden;
         background:
           radial-gradient(1000px 760px at 86% 92%, rgba(47, 227, 196, 0.16), transparent 60%),
-          radial-gradient(760px 620px at 2% 2%, rgba(47, 227, 196, 0.07), transparent 58%),
-          var(--bg);
+          radial-gradient(760px 620px at 2% 2%, rgba(47, 227, 196, 0.07), transparent 58%), var(--bg);
         color: var(--ink);
         font-family: 'Segoe UI', Arial, sans-serif;
         padding: 120px 88px 96px;
@@ -292,15 +291,13 @@
       <div class="rule"></div>
 
       <div class="body">
+        <div class="label">Your wallet says</div>
+        <div class="paper">$18,535.88</div>
 
-      <div class="label">Your wallet says</div>
-      <div class="paper">$18,535.88</div>
+        <div class="label">You could walk away with</div>
+        <div class="real">$6,065.16</div>
 
-      <div class="label">You could walk away with</div>
-      <div class="real">$6,065.16</div>
-
-      <p class="headed">The gap is <b>liquidity</b>, not a crash.<br />Thin pools cannot absorb a full sell.</p>
-
+        <p class="headed">The gap is <b>liquidity</b>, not a crash.<br />Thin pools cannot absorb a full sell.</p>
       </div>
 
       <div class="foot">
@@ -317,26 +314,24 @@
       <div class="rule"></div>
 
       <div class="body">
+        <h1>A price is not<br />an exit.</h1>
 
-      <h1>A price is not<br />an exit.</h1>
-
-      <div class="items">
-        <div class="item">
-          <div class="num">01</div>
-          <p>The quote you see is the <b>last trade</b>.<br />Your sell is the <b>next one</b>.</p>
+        <div class="items">
+          <div class="item">
+            <div class="num">01</div>
+            <p>The quote you see is the <b>last trade</b>.<br />Your sell is the <b>next one</b>.</p>
+          </div>
+          <div class="item">
+            <div class="num">02</div>
+            <p>Long-tail pools are thin. Selling moves<br />the price <b>against you</b>, pool by pool.</p>
+          </div>
+          <div class="item">
+            <div class="num">03</div>
+            <p>Trackers value you at the top of the book,<br />then call it <b>your balance</b>.</p>
+          </div>
         </div>
-        <div class="item">
-          <div class="num">02</div>
-          <p>Long-tail pools are thin. Selling moves<br />the price <b>against you</b>, pool by pool.</p>
-        </div>
-        <div class="item">
-          <div class="num">03</div>
-          <p>Trackers value you at the top of the book,<br />then call it <b>your balance</b>.</p>
-        </div>
-      </div>
 
-      <p class="note">Paper value is a feeling.<br />Realizable value is a number.</p>
-
+        <p class="note">Paper value is a feeling.<br />Realizable value is a number.</p>
       </div>
 
       <div class="foot">
@@ -353,28 +348,26 @@
       <div class="rule"></div>
 
       <div class="body">
+        <h1>Sell the whole<br />position. Pool<br />by pool.</h1>
 
-      <h1>Sell the whole<br />position. Pool<br />by pool.</h1>
-
-      <div class="items">
-        <div class="item">
-          <div class="num">01</div>
-          <p>Read every token in the wallet, across<br /><b>both</b> Solana token programs.</p>
+        <div class="items">
+          <div class="item">
+            <div class="num">01</div>
+            <p>Read every token in the wallet, across<br /><b>both</b> Solana token programs.</p>
+          </div>
+          <div class="item">
+            <div class="num">02</div>
+            <p>Find every pool <b>CoinGecko indexes</b><br />for that token, with its live depth.</p>
+          </div>
+          <div class="item">
+            <div class="num">03</div>
+            <p>Simulate a <b>constant-product sell</b>,<br />deepest pool first, fees included.</p>
+          </div>
+          <div class="item">
+            <div class="num">04</div>
+            <p>Cap at 99.9% of reserves, add the pools,<br />show the <b>working</b> underneath.</p>
+          </div>
         </div>
-        <div class="item">
-          <div class="num">02</div>
-          <p>Find every pool <b>CoinGecko indexes</b><br />for that token, with its live depth.</p>
-        </div>
-        <div class="item">
-          <div class="num">03</div>
-          <p>Simulate a <b>constant-product sell</b>,<br />deepest pool first, fees included.</p>
-        </div>
-        <div class="item">
-          <div class="num">04</div>
-          <p>Cap at 99.9% of reserves, add the pools,<br />show the <b>working</b> underneath.</p>
-        </div>
-      </div>
-
       </div>
 
       <div class="foot">
@@ -391,24 +384,22 @@
       <div class="rule"></div>
 
       <div class="body">
+        <h1>An exit you<br />can price from<br />anywhere.</h1>
 
-      <h1>An exit you<br />can price from<br />anywhere.</h1>
-
-      <div class="items">
-        <div class="item">
-          <div class="num">01</div>
-          <p><b>Seeker Connect</b> gives the app a session.<br />Never a seed phrase.</p>
+        <div class="items">
+          <div class="item">
+            <div class="num">01</div>
+            <p><b>Seeker Connect</b> gives the app a session.<br />Never a seed phrase.</p>
+          </div>
+          <div class="item">
+            <div class="num">02</div>
+            <p>Arm a plan with <b>one memo signature</b>.<br />No fee payer, nothing broadcast.</p>
+          </div>
+          <div class="item">
+            <div class="num">03</div>
+            <p>The proxy <b>re-prices every five minutes</b>,<br />so the plan is current when the exit opens.</p>
+          </div>
         </div>
-        <div class="item">
-          <div class="num">02</div>
-          <p>Arm a plan with <b>one memo signature</b>.<br />No fee payer, nothing broadcast.</p>
-        </div>
-        <div class="item">
-          <div class="num">03</div>
-          <p>The proxy <b>re-prices every five minutes</b>,<br />so the plan is current when the exit opens.</p>
-        </div>
-      </div>
-
       </div>
 
       <div class="foot">
@@ -425,26 +416,24 @@
       <div class="rule"></div>
 
       <div class="body">
+        <h1>The key never<br />ships.</h1>
 
-      <h1>The key never<br />ships.</h1>
-
-      <div class="items">
-        <div class="item">
-          <div class="num">01</div>
-          <p>CoinGecko and RPC keys live in a<br /><b>Cloudflare Worker</b>, not the APK.</p>
+        <div class="items">
+          <div class="item">
+            <div class="num">01</div>
+            <p>CoinGecko and RPC keys live in a<br /><b>Cloudflare Worker</b>, not the APK.</p>
+          </div>
+          <div class="item">
+            <div class="num">02</div>
+            <p>CI scans the release bundle for both<br />credentials <b>before</b> it signs anything.</p>
+          </div>
+          <div class="item">
+            <div class="num">03</div>
+            <p>Native Android from the official template,<br />built and <b>signed in GitHub Actions</b>.</p>
+          </div>
         </div>
-        <div class="item">
-          <div class="num">02</div>
-          <p>CI scans the release bundle for both<br />credentials <b>before</b> it signs anything.</p>
-        </div>
-        <div class="item">
-          <div class="num">03</div>
-          <p>Native Android from the official template,<br />built and <b>signed in GitHub Actions</b>.</p>
-        </div>
-      </div>
 
-      <p class="note">Market data by CoinGecko &mdash; attributed on every screen.</p>
-
+        <p class="note">Market data by CoinGecko &mdash; attributed on every screen.</p>
       </div>
 
       <div class="foot">
@@ -461,38 +450,35 @@
       <div class="rule"></div>
 
       <div class="body">
+        <div class="brand">realize<span class="dot">.</span></div>
+        <div class="tagline">What your bags are actually worth.</div>
 
-      <div class="brand">realize<span class="dot">.</span></div>
-      <div class="tagline">What your bags are actually worth.</div>
-
-      <div class="chips">
-        <span class="chip teal">CoinGecko Onchain</span>
-        <span class="chip">Seeker Connect</span>
-        <span class="chip">Native Android</span>
-        <span class="chip">No key in the APK</span>
-      </div>
-
-      <div class="stats">
-        <div>
-          <div class="stat-num">2</div>
-          <div class="stat-label">values</div>
+        <div class="chips">
+          <span class="chip teal">CoinGecko Onchain</span>
+          <span class="chip">Seeker Connect</span>
+          <span class="chip">Native Android</span>
+          <span class="chip">No key in the APK</span>
         </div>
-        <div>
-          <div class="stat-num">$0</div>
-          <div class="stat-label">to arm</div>
-        </div>
-        <div>
-          <div class="stat-num">5 min</div>
-          <div class="stat-label">re-price</div>
-        </div>
-      </div>
 
+        <div class="stats">
+          <div>
+            <div class="stat-num">2</div>
+            <div class="stat-label">values</div>
+          </div>
+          <div>
+            <div class="stat-num">$0</div>
+            <div class="stat-label">to arm</div>
+          </div>
+          <div>
+            <div class="stat-num">5 min</div>
+            <div class="stat-label">re-price</div>
+          </div>
+        </div>
       </div>
 
       <div class="cta">github.com/topmember-build/realize</div>
       <p class="fine">
-        Opens on a labelled demo wallet. Connect Seeker, Phantom or Solflare when you want your own
-        numbers.
+        Opens on a labelled demo wallet. Connect Seeker, Phantom or Solflare when you want your own numbers.
       </p>
     </section>
 

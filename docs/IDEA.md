@@ -4,15 +4,15 @@ The listing hands every entrant five starting points: price alerts, scan-before-
 
 ## Rubric → product
 
-| What judges score | How Realize answers it |
-|---|---|
-| Usefulness for a specific user | The long-tail holder making a real decision (rent, school fees, a loan) on a number that assumes infinite liquidity. |
-| CoinGecko data at work | Prices, pools, volume, buy/sell counts, holder concentration and pool age fuse into one exit number. Remove CoinGecko and the product does not exist. |
-| Execution | Installable APK, Seeker Connect flow, a signed memo, and a labelled fallback when the network is gone. |
-| Solana integration | MWA signing is the action, balances come from Token + Token-2022 programs, authorities come from RPC. |
-| Design and demo | Two numbers, one slider, one sentence: "$18,535 on paper, $6,065 in practice." |
-| Only makes sense on a phone | Push-triggered, thumb-dragged, wallet-signed. |
-| Seeker bonus | SKR and a Seeker Genesis Token path are the natural next step (real-time alerts for holders). |
+| What judges score              | How Realize answers it                                                                                                                                |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Usefulness for a specific user | The long-tail holder making a real decision (rent, school fees, a loan) on a number that assumes infinite liquidity.                                  |
+| CoinGecko data at work         | Prices, pools, volume, buy/sell counts, holder concentration and pool age fuse into one exit number. Remove CoinGecko and the product does not exist. |
+| Execution                      | Installable APK, Seeker Connect flow, a signed memo, and a labelled fallback when the network is gone.                                                |
+| Solana integration             | MWA signing is the action, balances come from Token + Token-2022 programs, authorities come from RPC.                                                 |
+| Design and demo                | Two numbers, one slider, one sentence: "$18,535 on paper, $6,065 in practice."                                                                        |
+| Only makes sense on a phone    | Push-triggered, thumb-dragged, wallet-signed.                                                                                                         |
+| Seeker bonus                   | SKR and a Seeker Genesis Token path are the natural next step (real-time alerts for holders).                                                         |
 
 ## Why not the suggested ideas
 

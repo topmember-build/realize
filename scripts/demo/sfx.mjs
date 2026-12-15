@@ -122,7 +122,21 @@ const voices = {
   success: (c) => success(c.gain ?? 0.34),
 }
 
-const pans = { s01: 0, s02: 0.1, s03: -0.15, s04: 0.15, s05: -0.2, s06: 0.2, s07: -0.1, s08: 0.1, s09: -0.15, s10: 0, s12: 0.15, s13: -0.15, s14: 0 }
+const pans = {
+  s01: 0,
+  s02: 0.1,
+  s03: -0.15,
+  s04: 0.15,
+  s05: -0.2,
+  s06: 0.2,
+  s07: -0.1,
+  s08: 0.1,
+  s09: -0.15,
+  s10: 0,
+  s12: 0.15,
+  s13: -0.15,
+  s14: 0,
+}
 
 let placed = 0
 for (const scene of timeline.scenes) {

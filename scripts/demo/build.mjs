@@ -175,7 +175,20 @@ if (![SHADOW, BEZEL, MASK, SCREEN_FADE].every((f) => existsSync(f))) {
   execFileSync('node', ['scripts/demo/phoneframe.mjs', CARDS], { stdio: 'inherit' })
 }
 
-const base = ['-r', '30', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-movflags', '+faststart']
+const base = [
+  '-r',
+  '30',
+  '-pix_fmt',
+  'yuv420p',
+  '-c:v',
+  'libx264',
+  '-preset',
+  'medium',
+  '-crf',
+  '17',
+  '-movflags',
+  '+faststart',
+]
 
 // Cards reveal in reading order: kicker, each headline, row, note and footer on its own beat, spread
 // across the scene so the card is still assembling while the viewer reads it. Units are whatever
@@ -255,7 +268,17 @@ for (const scene of scenes) {
       const input = i === 0 ? plate : i === units.length + 1 ? BAR : units[i - 1]
       args.push('-loop', '1', '-framerate', String(FPS), '-t', dur.toFixed(3), '-i', input)
     }
-    run([...args, '-filter_complex', graph.join(';'), '-map', `[${last}]`, '-frames:v', String(frames(dur)), ...base, out])
+    run([
+      ...args,
+      '-filter_complex',
+      graph.join(';'),
+      '-map',
+      `[${last}]`,
+      '-frames:v',
+      String(frames(dur)),
+      ...base,
+      out,
+    ])
   } else {
     const chapter = text(`chapter-${scene.id}.txt`, scene.chapter)
     const caption = text(`caption-${scene.id}.txt`, scene.caption)
@@ -286,18 +309,63 @@ for (const scene of scenes) {
       `[v4][1:v]overlay=x='-1080+1080*t/${dur.toFixed(3)}':y=1916:format=auto[v5]`,
     ].join(';')
     run([
-      '-i', SRC,
-      '-loop', '1', '-framerate', String(FPS), '-t', dur.toFixed(3), '-i', BAR,
-      '-loop', '1', '-framerate', String(FPS), '-t', dur.toFixed(3), '-i', SHADOW,
-      '-loop', '1', '-framerate', String(FPS), '-t', dur.toFixed(3), '-i', BEZEL,
-      '-loop', '1', '-framerate', String(FPS), '-t', dur.toFixed(3), '-i', MASK,
-      '-loop', '1', '-framerate', String(FPS), '-t', dur.toFixed(3), '-i', SCREEN_FADE,
-      '-filter_complex', graph, '-map', '[v5]', '-frames:v', String(frames(dur)), ...base, out,
+      '-i',
+      SRC,
+      '-loop',
+      '1',
+      '-framerate',
+      String(FPS),
+      '-t',
+      dur.toFixed(3),
+      '-i',
+      BAR,
+      '-loop',
+      '1',
+      '-framerate',
+      String(FPS),
+      '-t',
+      dur.toFixed(3),
+      '-i',
+      SHADOW,
+      '-loop',
+      '1',
+      '-framerate',
+      String(FPS),
+      '-t',
+      dur.toFixed(3),
+      '-i',
+      BEZEL,
+      '-loop',
+      '1',
+      '-framerate',
+      String(FPS),
+      '-t',
+      dur.toFixed(3),
+      '-i',
+      MASK,
+      '-loop',
+      '1',
+      '-framerate',
+      String(FPS),
+      '-t',
+      dur.toFixed(3),
+      '-i',
+      SCREEN_FADE,
+      '-filter_complex',
+      graph,
+      '-map',
+      '[v5]',
+      '-frames:v',
+      String(frames(dur)),
+      ...base,
+      out,
     ])
   }
 
   const seconds = Number(probe(['-show_entries', 'format=duration', '-of', 'csv=p=0', out]))
-  const got = Number(probe(['-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', out]))
+  const got = Number(
+    probe(['-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', out]),
+  )
   console.log(`${scene.id}  ${seconds.toFixed(3)}s  ${got} frames  ${Math.round(statSync(out).size / 1024)} KB`)
   if (got !== frames(dur)) throw new Error(`${scene.id}: expected ${frames(dur)} frames, got ${got}`)
   files.push(out)
@@ -323,10 +391,24 @@ execFileSync('node', ['scripts/demo/sfx.mjs'], { stdio: 'inherit' })
 if (!existsSync(WAV)) throw new Error('sfx track missing')
 const mixedStaged = `${MIXED}.staging.mp4`
 run([
-  '-i', SILENT, '-i', WAV,
-  '-map', '0:v', '-map', '1:a',
-  '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
-  '-shortest', '-movflags', '+faststart', mixedStaged,
+  '-i',
+  SILENT,
+  '-i',
+  WAV,
+  '-map',
+  '0:v',
+  '-map',
+  '1:a',
+  '-c:v',
+  'copy',
+  '-c:a',
+  'aac',
+  '-b:a',
+  '192k',
+  '-shortest',
+  '-movflags',
+  '+faststart',
+  mixedStaged,
 ])
 try {
   renameSync(mixedStaged, MIXED)

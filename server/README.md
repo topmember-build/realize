@@ -33,8 +33,9 @@ Free, open to new accounts, and it supplies the KV store and the 5-minute cron t
 4. Set the two API keys **once, in Cloudflare, not in GitHub** (Worker → Settings → Variables and Secrets → Add → Secret):
    - `CG_KEY` — the CoinGecko Analyst key
    - `SOLANA_RPC_URL` — a Helius/QuickNode endpoint with its key in the URL. The public RPC rejects data-centre IPs, so without it every wallet reads as empty.
-   
+
    A deploy never touches existing secrets, so they survive every run of the workflow; keeping them out of CI means no workflow on this repo can read them out.
+
 5. Actions → **Deploy API** → **Run workflow**. It prints `LIVE: https://realize-proxy.<subdomain>.workers.dev`, and fails if `/health` reports a missing key or `rpc: public-default`, which is how you know step 4 was skipped.
 
 If the first run stops with "workers.dev subdomain", open Workers & Pages once in the dashboard, choose a subdomain, and re-run.
@@ -59,14 +60,14 @@ Either way, then set `EXPO_PUBLIC_REALIZE_API` to the printed URL in the app's `
 
 ## Routes
 
-| Route | Purpose |
-|---|---|
-| `GET /health` | Key + KV presence, for a 5-second sanity check |
-| `GET /v1/portfolio?wallet=` | Balances + CoinGecko snapshots, cached 45s |
-| `GET /v1/token/:mint` | One token, for the share path and the watcher |
-| `POST /v1/watch` | Arm a plan, optionally with the signed memo |
-| `GET /v1/watches?wallet=` | Armed plans for a wallet |
-| `POST /v1/push/register` | Store an Expo push token for a wallet |
+| Route                       | Purpose                                        |
+| --------------------------- | ---------------------------------------------- |
+| `GET /health`               | Key + KV presence, for a 5-second sanity check |
+| `GET /v1/portfolio?wallet=` | Balances + CoinGecko snapshots, cached 45s     |
+| `GET /v1/token/:mint`       | One token, for the share path and the watcher  |
+| `POST /v1/watch`            | Arm a plan, optionally with the signed memo    |
+| `GET /v1/watches?wallet=`   | Armed plans for a wallet                       |
+| `POST /v1/push/register`    | Store an Expo push token for a wallet          |
 
 ## Notes
 

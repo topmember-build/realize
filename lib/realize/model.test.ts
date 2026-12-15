@@ -88,7 +88,13 @@ describe('realizePosition', () => {
   })
 
   it('treats tokens with no pool as unsellable', () => {
-    const position = realizePosition({ mint: 'mint', symbol: 'TKN', name: 'Token', amount: 1_000, token: token({ pools: [] }) })
+    const position = realizePosition({
+      mint: 'mint',
+      symbol: 'TKN',
+      name: 'Token',
+      amount: 1_000,
+      token: token({ pools: [] }),
+    })
     expect(position.realUsd).toBe(0)
     expect(position.hasPools).toBe(false)
     expect(position.signals.some((s) => s.id === 'no-pools')).toBe(true)
@@ -103,7 +109,9 @@ describe('realizePosition', () => {
       amount: 1_000,
       token: token({ mintAuthorityActive: true, freezeAuthorityActive: true, top10HolderPct: 91 }),
     })
-    expect(position.signals.map((s) => s.id)).toEqual(expect.arrayContaining(['mint-authority', 'freeze-authority', 'holders']))
+    expect(position.signals.map((s) => s.id)).toEqual(
+      expect.arrayContaining(['mint-authority', 'freeze-authority', 'holders']),
+    )
   })
 
   it('produces a monotonic exit curve capped above paper value', () => {

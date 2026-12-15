@@ -50,14 +50,14 @@ Returning raw snapshots rather than finished numbers is deliberate: it keeps the
 
 ## Failure behaviour
 
-| Failure | What the user sees |
-|---|---|
-| Proxy unreachable | Labelled demo wallet + the reason. Never a blank screen. |
-| CoinGecko 429 / 5xx | Per-token degrade: pools `[]` → "no indexed exit". |
-| RPC unavailable | Balances fail; proxy returns an error; app falls back to demo. |
-| Jupiter unavailable | The second-opinion card simply stays closed. |
-| No push credentials | Alerts save locally; the UI says so. |
-| Pool math > paper value | Capped at paper value. |
+| Failure                 | What the user sees                                             |
+| ----------------------- | -------------------------------------------------------------- |
+| Proxy unreachable       | Labelled demo wallet + the reason. Never a blank screen.       |
+| CoinGecko 429 / 5xx     | Per-token degrade: pools `[]` → "no indexed exit".             |
+| RPC unavailable         | Balances fail; proxy returns an error; app falls back to demo. |
+| Jupiter unavailable     | The second-opinion card simply stays closed.                   |
+| No push credentials     | Alerts save locally; the UI says so.                           |
+| Pool math > paper value | Capped at paper value.                                         |
 
 ## Costs and limits
 
@@ -68,7 +68,7 @@ Returning raw snapshots rather than finished numbers is deliberate: it keeps the
 
 ## Why not a swap in v1
 
-The product's decision is *"is this worth leaving for?"*, not *"execute it"*. Arming signs a real transaction through the wallet, which is what the judges test, without putting a half-tested swap route in front of a live pool. A Jupiter route is already fetched for the second opinion; wiring it to `executeExit` is the next commit, not a rewrite.
+The product's decision is _"is this worth leaving for?"_, not _"execute it"_. Arming signs a real transaction through the wallet, which is what the judges test, without putting a half-tested swap route in front of a live pool. A Jupiter route is already fetched for the second opinion; wiring it to `executeExit` is the next commit, not a rewrite.
 
 ## Roadmap, in order
 

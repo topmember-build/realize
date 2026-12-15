@@ -59,7 +59,11 @@ export async function buildPortfolio(env: Env, wallet: string): Promise<Portfoli
     balances.map((b) => b.mint),
   )
 
-  const priced: Array<{ balance: (typeof balances)[number]; meta: NonNullable<ReturnType<typeof metas.get>>; paperUsd: number }> = []
+  const priced: Array<{
+    balance: (typeof balances)[number]
+    meta: NonNullable<ReturnType<typeof metas.get>>
+    paperUsd: number
+  }> = []
   for (const balance of balances) {
     const meta = metas.get(balance.mint)
     if (!meta) continue

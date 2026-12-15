@@ -63,7 +63,9 @@ interface RawToken {
 
 function readAddress(raw: RawToken): string | undefined {
   const attrs = raw.attributes ?? {}
-  return (attrs.address as string | undefined) ?? (attrs.token_address as string | undefined) ?? raw.id?.split('_').pop()
+  return (
+    (attrs.address as string | undefined) ?? (attrs.token_address as string | undefined) ?? raw.id?.split('_').pop()
+  )
 }
 
 function readPrice(attrs: Record<string, unknown>): number {
@@ -79,7 +81,10 @@ export async function fetchTokenMeta(env: Env, mints: string[]): Promise<Map<str
   const chunks = chunk(unique, 30)
   for (const group of chunks) {
     try {
-      const json = await cgGet<{ data?: RawToken[] }>(env, `/onchain/networks/${SOLANA}/tokens/multi/${group.join(',')}`)
+      const json = await cgGet<{ data?: RawToken[] }>(
+        env,
+        `/onchain/networks/${SOLANA}/tokens/multi/${group.join(',')}`,
+      )
       for (const raw of json.data ?? []) {
         const attrs = raw.attributes ?? {}
         const mint = readAddress(raw)

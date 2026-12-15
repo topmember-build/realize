@@ -60,7 +60,7 @@ The price you see is the **last trade**. Your exit is the **next one**, and it i
 On a thin pool a position that claims \$8,200 returns \$164, and nothing in the wallet says so. People borrow against
 that number, plan rent around it, decide whether to keep working for a token because of it.
 
-The price of a token is public and free. The price of *your exit* is not shown anywhere, because it depends on your
+The price of a token is public and free. The price of _your exit_ is not shown anywhere, because it depends on your
 size and on depth that no wallet queries. Answering it means reading pools, modelling the sale, and showing the
 working — which is a job for an app, not a dashboard.
 
@@ -70,14 +70,14 @@ Realize answers one question:
 
 ## What it does
 
-| | |
-|---|---|
-| **Two numbers, one screen** | Paper value next to realizable value, with the gap stated in plain language instead of hidden in a tooltip. |
-| **The liquidity slider** | Drag from 10% to 100% of a position and watch the dollars evaporate. The argument is a thumb gesture, not a chart. |
-| **Plain-language risk** | No indexed exit, you are larger than the pool, more than a day of volume, top ten wallets hold 88%, mint authority still live, freeze authority still live. Each line says what it means for a sale. |
+|                                   |                                                                                                                                                                                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Two numbers, one screen**       | Paper value next to realizable value, with the gap stated in plain language instead of hidden in a tooltip.                                                                                                                                 |
+| **The liquidity slider**          | Drag from 10% to 100% of a position and watch the dollars evaporate. The argument is a thumb gesture, not a chart.                                                                                                                          |
+| **Plain-language risk**           | No indexed exit, you are larger than the pool, more than a day of volume, top ten wallets hold 88%, mint authority still live, freeze authority still live. Each line says what it means for a sale.                                        |
 | **An exit plan with your target** | Pick the share of paper value that would make selling worth it — 25%, 50%, 75% — and arm it. Arming signs a memo through Seeker Connect / MWA: signed, never broadcast, nothing spent. The proxy re-prices the position every five minutes. |
-| **A second opinion** | Ask a live Jupiter route what it would pay for the same sell, and see whether the pool-based estimate was optimistic. |
-| **A demo wallet that behaves** | A judge with an empty wallet sees the full product in five seconds, labelled `DEMO` on every screen. Connect your own and the same two numbers appear for the tokens you hold. |
+| **A second opinion**              | Ask a live Jupiter route what it would pay for the same sell, and see whether the pool-based estimate was optimistic.                                                                                                                       |
+| **A demo wallet that behaves**    | A judge with an empty wallet sees the full product in five seconds, labelled `DEMO` on every screen. Connect your own and the same two numbers appear for the tokens you hold.                                                              |
 
 ## How the number is built
 
@@ -135,14 +135,14 @@ BONK is \$17.75M on paper and **\$136k** if sold into the deepest BONK pools Coi
 The app never holds a credential and never talks to CoinGecko directly. The model is one TypeScript module imported by
 both sides, so a number computed in the app and a number computed by the watcher cannot disagree.
 
-| Path | What lives there |
-| --- | --- |
-| `app/` | Expo Router screens: portfolio, token detail, about |
-| `features/realize/` | Hero, slider, signals, arming flow |
-| `lib/realize/` | The model, formatting, demo wallet, API client — shared with the server |
-| `server/` | Hono proxy + watcher on Cloudflare Workers, with its own tests |
-| `scripts/` | Android SDK bootstrap, APK verifier, Fake Wallet installer, demo pipeline |
-| `docs/` | Demo script, device QA, submission notes, architecture |
+| Path                | What lives there                                                          |
+| ------------------- | ------------------------------------------------------------------------- |
+| `app/`              | Expo Router screens: portfolio, token detail, about                       |
+| `features/realize/` | Hero, slider, signals, arming flow                                        |
+| `lib/realize/`      | The model, formatting, demo wallet, API client — shared with the server   |
+| `server/`           | Hono proxy + watcher on Cloudflare Workers, with its own tests            |
+| `scripts/`          | Android SDK bootstrap, APK verifier, Fake Wallet installer, demo pipeline |
+| `docs/`             | Demo script, device QA, submission notes, architecture                    |
 
 ## Run it
 
@@ -189,12 +189,13 @@ powershell -ExecutionPolicy Bypass -File scripts/verify-apk.ps1 -Apk android/app
 ```
 
 Current release: [1.0.14](https://github.com/topmember-build/realize/releases/latest), 106.6 MB, minSdk 24, arm64-v8a
-+ armeabi-v7a + x86_64. Every build from here installs over it without an uninstall.
+
+- armeabi-v7a + x86_64. Every build from here installs over it without an uninstall.
 
 ## Tests and CI
 
 `npm test` runs **116 tests** across the app and the proxy: both screens mount and render, the demo numbers print, a
-live empty wallet shows *nothing we can price* rather than an error, a failed read under a connected address shows the
+live empty wallet shows _nothing we can price_ rather than an error, a failed read under a connected address shows the
 retry card instead of demo numbers, choosing a target changes the armed threshold, arming a live position calls
 `signTransaction` once and never `sendTransactions`, arming a demo position calls `signMessages` and arms no watcher, a
 refused connect becomes a typed message, and `/health` never repeats the RPC key or host.
@@ -203,11 +204,11 @@ refused connect becomes a typed message, and `/health` never repeats the RPC key
 npm run ci        # typecheck → lint → format → tests → prebuild
 ```
 
-| Workflow | Trigger | Gate |
-| --- | --- | --- |
-| **Android APK** | `v*` tag | typecheck, tests, prebuild, sign, ABI check, bundle scan for credentials, release upload |
-| **Verify APK** | manual / PR | installs the artifact, asserts package, versionCode, ABIs and signer SHA-256 |
-| **Deploy API** | manual | deploys the Worker and asserts `/health` |
+| Workflow        | Trigger     | Gate                                                                                     |
+| --------------- | ----------- | ---------------------------------------------------------------------------------------- |
+| **Android APK** | `v*` tag    | typecheck, tests, prebuild, sign, ABI check, bundle scan for credentials, release upload |
+| **Verify APK**  | manual / PR | installs the artifact, asserts package, versionCode, ABIs and signer SHA-256             |
+| **Deploy API**  | manual      | deploys the Worker and asserts `/health`                                                 |
 
 Three production-only defects were found by testing on the phone rather than in CI, and each one is written up in
 [`docs/SUBMISSION.md`](docs/SUBMISSION.md) with the build that fixed it.
@@ -236,18 +237,18 @@ The pass/fail log, with the exact screen each step produces, is in [`docs/DEVICE
 
 The data is the product: without pools there is no exit price.
 
-| Endpoint | What it decides |
-| --- | --- |
-| `GET /onchain/networks/solana/tokens/multi/{addresses}` | The price for tokens that will never appear in the 21k coin list. Batched, 30 at a time. |
-| `GET /onchain/networks/solana/tokens/{address}/pools` | **The whole product.** Pool depth, volume, buy/sell counts, pool age → the slippage curve. |
-| `GET /onchain/networks/solana/tokens/{address}/info` | Top-10 holder concentration, mint and freeze authority, honeypot flag, deployer holding. A honeypot is priced at \$0. |
-| `GET /onchain/simple/networks/solana/token_price/{addresses}` | Fallback price source when the multi endpoint is unavailable. |
-| `GET /onchain/networks/solana/tokens/{address}/trades` | Wired into the probe script for sell-pressure analysis; not required by the model. |
+| Endpoint                                                      | What it decides                                                                                                       |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `GET /onchain/networks/solana/tokens/multi/{addresses}`       | The price for tokens that will never appear in the 21k coin list. Batched, 30 at a time.                              |
+| `GET /onchain/networks/solana/tokens/{address}/pools`         | **The whole product.** Pool depth, volume, buy/sell counts, pool age → the slippage curve.                            |
+| `GET /onchain/networks/solana/tokens/{address}/info`          | Top-10 holder concentration, mint and freeze authority, honeypot flag, deployer holding. A honeypot is priced at \$0. |
+| `GET /onchain/simple/networks/solana/token_price/{addresses}` | Fallback price source when the multi endpoint is unavailable.                                                         |
+| `GET /onchain/networks/solana/tokens/{address}/trades`        | Wired into the probe script for sell-pressure analysis; not required by the model.                                    |
 
 All five paths were verified against a live Analyst key on 12 Dec 2026; `npm run probe` re-checks them for any key in
 under a minute.
 
-**Attribution:** every screen that shows a number carries *Market data by CoinGecko*, linked to
+**Attribution:** every screen that shows a number carries _Market data by CoinGecko_, linked to
 [coingecko.com/en/api](https://www.coingecko.com/en/api) — portfolio, token detail and About.
 
 ## Solana Mobile usage

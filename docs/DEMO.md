@@ -74,10 +74,10 @@ Back on the portfolio.
 
 ## What judges will try
 
-| They will do this | It must not break |
-|---|---|
-| Install the APK with an empty wallet | Demo mode renders the full product |
-| Connect the Fake Wallet and sign | Wallet sheet appears, signature returned, plan armed |
-| Turn off Wi-Fi | Last real numbers marked as an offline copy, or labelled demo data; no crash, no spinner forever |
-| Open the worst token | Slider is smooth at 1% steps |
-| Tap "About" | Method, limitations and attribution are there |
+| They will do this                    | It must not break                                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Install the APK with an empty wallet | Demo mode renders the full product                                                               |
+| Connect the Fake Wallet and sign     | Wallet sheet appears, signature returned, plan armed                                             |
+| Turn off Wi-Fi                       | Last real numbers marked as an offline copy, or labelled demo data; no crash, no spinner forever |
+| Open the worst token                 | Slider is smooth at 1% steps                                                                     |
+| Tap "About"                          | Method, limitations and attribution are there                                                    |

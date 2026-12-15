@@ -16,21 +16,21 @@ wallet on a Nokia 2.3, not a mock-up.
 
 ## Scenes
 
-| # | In | Out | Picture | Narration |
-|---|----|-----|---------|-----------|
-| 1 | 0:00.0 | 0:06.0 | Card: **$18,535.88** on paper → **$6,065.16** if sold, −67%. | "Your wallet says eighteen thousand dollars. Sell it today, you get six thousand and sixty-five." |
-| 2 | 0:06.0 | 0:10.0 | The app on the labelled demo wallet: the same two numbers, then the first positions. | "Same wallet. Same prices. Two very different numbers." |
-| 3 | 0:10.0 | 0:17.0 | Card: **A price is not an exit.** Three reasons. | "A price is not an exit. Your exit is the next trade — thin pools can't absorb a full sell." |
-| 4 | 0:17.0 | 0:24.5 | Card: **Sell the whole position. Pool by pool.** Four steps. | "So Realize simulates the whole sell: every CoinGecko pool, deepest first, fees included. One number, with the working underneath." |
-| 5 | 0:24.5 | 0:26.2 | Phone: wallet connected, **"Demo portfolio · wallet connected"** — this wallet holds nothing priceable. | "Connect the wallet you hold." |
-| 6 | 0:26.2 | 0:29.4 | The demo list scrolls: AIRX −100%, TRLLN −98%, MOONPUP −64%, paper beside real. | "Nothing priceable? It says so. The demo takes over." |
-| 7 | 0:29.4 | 0:31.8 | USDC exit detail: $1,850.00 paper → **$1,845.34** real, 0.3% impact, the 100% slider. | "Paper, real depth, and the sale." |
-| 8 | 0:31.8 | 0:34.8 | 50% selected, then **Arm exit plan · $925.20**. | "Arm the target you'd sell at." |
-| 9 | 0:34.8 | 0:38.1 | Phantom's **Sign message** sheet: the memo `realize:exit:v1:…:target=925USD`, Account 1, then **Confirm**. | "Phantom signs a memo — nothing is broadcast." |
-| 10 | 0:38.1 | 0:40.9 | **Exit plan armed** with the signature, the target still 50%. | "Signed. Armed. Re-priced every five minutes." |
-| 11 | 0:40.9 | 0:46.9 | Card: **An exit you can price from anywhere.** Seeker Connect, one memo signature, the proxy. | "This belongs on a phone. Seeker Connect hands the app a session, not a seed phrase." |
-| 12 | 0:46.9 | 0:52.9 | Card: **The key never ships.** Worker-side keys, CI scanning the bundle, the native template. | "The keys never ship. They live in a Cloudflare Worker, and CI proves the APK carries neither." |
-| 13 | 0:52.9 | 0:59.9 | Closing card: realize, the four chips, repo link, "Opens on a labelled demo wallet". | "Realize. What your bags are actually worth. Repo and APK are in the description." |
+| #   | In     | Out    | Picture                                                                                                    | Narration                                                                                                                           |
+| --- | ------ | ------ | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 0:00.0 | 0:06.0 | Card: **$18,535.88** on paper → **$6,065.16** if sold, −67%.                                               | "Your wallet says eighteen thousand dollars. Sell it today, you get six thousand and sixty-five."                                   |
+| 2   | 0:06.0 | 0:10.0 | The app on the labelled demo wallet: the same two numbers, then the first positions.                       | "Same wallet. Same prices. Two very different numbers."                                                                             |
+| 3   | 0:10.0 | 0:17.0 | Card: **A price is not an exit.** Three reasons.                                                           | "A price is not an exit. Your exit is the next trade — thin pools can't absorb a full sell."                                        |
+| 4   | 0:17.0 | 0:24.5 | Card: **Sell the whole position. Pool by pool.** Four steps.                                               | "So Realize simulates the whole sell: every CoinGecko pool, deepest first, fees included. One number, with the working underneath." |
+| 5   | 0:24.5 | 0:26.2 | Phone: wallet connected, **"Demo portfolio · wallet connected"** — this wallet holds nothing priceable.    | "Connect the wallet you hold."                                                                                                      |
+| 6   | 0:26.2 | 0:29.4 | The demo list scrolls: AIRX −100%, TRLLN −98%, MOONPUP −64%, paper beside real.                            | "Nothing priceable? It says so. The demo takes over."                                                                               |
+| 7   | 0:29.4 | 0:31.8 | USDC exit detail: $1,850.00 paper → **$1,845.34** real, 0.3% impact, the 100% slider.                      | "Paper, real depth, and the sale."                                                                                                  |
+| 8   | 0:31.8 | 0:34.8 | 50% selected, then **Arm exit plan · $925.20**.                                                            | "Arm the target you'd sell at."                                                                                                     |
+| 9   | 0:34.8 | 0:38.1 | Phantom's **Sign message** sheet: the memo `realize:exit:v1:…:target=925USD`, Account 1, then **Confirm**. | "Phantom signs a memo — nothing is broadcast."                                                                                      |
+| 10  | 0:38.1 | 0:40.9 | **Exit plan armed** with the signature, the target still 50%.                                              | "Signed. Armed. Re-priced every five minutes."                                                                                      |
+| 11  | 0:40.9 | 0:46.9 | Card: **An exit you can price from anywhere.** Seeker Connect, one memo signature, the proxy.              | "This belongs on a phone. Seeker Connect hands the app a session, not a seed phrase."                                               |
+| 12  | 0:46.9 | 0:52.9 | Card: **The key never ships.** Worker-side keys, CI scanning the bundle, the native template.              | "The keys never ship. They live in a Cloudflare Worker, and CI proves the APK carries neither."                                     |
+| 13  | 0:52.9 | 0:59.9 | Closing card: realize, the four chips, repo link, "Opens on a labelled demo wallet".                       | "Realize. What your bags are actually worth. Repo and APK are in the description."                                                  |
 
 Scenes 2 and 5–10 are the real app, recorded on the Nokia 2.3 the APK is tested on. Nothing in the
 video is a mock or a re-creation.
@@ -51,21 +51,21 @@ video is a mock or a re-creation.
 - **Fifteen cues were synthesised for this cut** — no samples, no library, no licence. They are placed
   from the cut itself (`docs/media/out/timeline.json`), so they cannot drift from the picture:
 
-| Time | Cue | Moment |
-|------|-----|--------|
-| 0:00.6 | low thump | card 1 lands |
-| 0:06.2 | swipe | card → the app |
-| 0:10.6 | thump | "A price is not an exit" |
-| 0:17.6 | thump | "Sell the whole position" |
-| 0:24.6 | swipe | into the connected wallet |
-| 0:26.6 | swipe | the demo list scrolls |
-| 0:29.7 | tap | USDC opens its exit detail |
-| 0:32.6 | two-note rise | the plan lands at 50%, $925.20 |
-| 0:34.3 | swipe | wallet chooser |
-| 0:35.4 | swipe | Phantom's sign sheet |
-| 0:37.4 | tap | **Confirm** |
-| 0:38.3 | chime | **Exit plan armed** |
-| 0:41.5 / 0:47.5 / 0:53.5 | thump | card cuts |
+| Time                     | Cue           | Moment                         |
+| ------------------------ | ------------- | ------------------------------ |
+| 0:00.6                   | low thump     | card 1 lands                   |
+| 0:06.2                   | swipe         | card → the app                 |
+| 0:10.6                   | thump         | "A price is not an exit"       |
+| 0:17.6                   | thump         | "Sell the whole position"      |
+| 0:24.6                   | swipe         | into the connected wallet      |
+| 0:26.6                   | swipe         | the demo list scrolls          |
+| 0:29.7                   | tap           | USDC opens its exit detail     |
+| 0:32.6                   | two-note rise | the plan lands at 50%, $925.20 |
+| 0:34.3                   | swipe         | wallet chooser                 |
+| 0:35.4                   | swipe         | Phantom's sign sheet           |
+| 0:37.4                   | tap           | **Confirm**                    |
+| 0:38.3                   | chime         | **Exit plan armed**            |
+| 0:41.5 / 0:47.5 / 0:53.5 | thump         | card cuts                      |
 
 ## Recording the voice
 
@@ -75,7 +75,7 @@ video is a mock or a re-creation.
 - Same distance and tone every line. A USB headset beats a laptop microphone; a blanket over the desk
   beats a bare room.
 - Say "eighteen thousand five hundred", not digit by digit. "USD C", not "U-S-D-C".
-- Never say "guaranteed", "risk-free", or "you will get". The app says *estimate*; the voice should too.
+- Never say "guaranteed", "risk-free", or "you will get". The app says _estimate_; the voice should too.
 
 ## Mix and export
 

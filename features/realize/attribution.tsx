@@ -11,9 +11,7 @@ export function Attribution({ source, asOf }: { source?: Portfolio['source']; as
       <Pressable onPress={() => Linking.openURL('https://www.coingecko.com/en/api')} accessibilityRole="link">
         <Text style={styles.link}>Market data by CoinGecko</Text>
       </Pressable>
-      <Text style={styles.meta}>
-        {demo ? 'illustrative demo data' : asOf ? `as of ${relativeTime(asOf)}` : 'live'}
-      </Text>
+      <Text style={styles.meta}>{demo ? 'illustrative demo data' : asOf ? `as of ${relativeTime(asOf)}` : 'live'}</Text>
     </View>
   )
 }

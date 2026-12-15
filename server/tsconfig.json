@@ -10,12 +10,7 @@
     "resolveJsonModule": true,
     "types": ["@cloudflare/workers-types"]
   },
-  "include": [
-    "src/**/*.ts",
-    "../lib/realize/types.ts",
-    "../lib/realize/model.ts",
-    "../lib/realize/format.ts"
-  ],
+  "include": ["src/**/*.ts", "../lib/realize/types.ts", "../lib/realize/model.ts", "../lib/realize/format.ts"],
   // Tests run from the repo root with vitest; this package does not ship them
   // and does not depend on vitest, so they are not part of this typecheck.
   "exclude": ["src/**/*.test.ts"]

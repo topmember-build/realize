@@ -144,12 +144,7 @@ export function exitCurve(amount: number, pools: Pool[], priceUsd: number): Curv
 }
 
 /** Largest fraction of the position that can be sold with impact <= `maxImpact`. */
-export function maxExitUnderImpact(
-  amount: number,
-  pools: Pool[],
-  priceUsd: number,
-  maxImpact = SAFE_IMPACT,
-): number {
+export function maxExitUnderImpact(amount: number, pools: Pool[], priceUsd: number, maxImpact = SAFE_IMPACT): number {
   const notionalFull = amount * finite(priceUsd)
   if (notionalFull <= 0 || !pools.length) return 0
   let best = 0
@@ -181,7 +176,8 @@ export function riskSignals(input: {
       id: 'no-pools',
       severity: 'high',
       label: 'No indexed exit',
-      detail: 'No Solana pool we can find can absorb this token. On paper it is worth something; in practice there is nothing to sell into.',
+      detail:
+        'No Solana pool we can find can absorb this token. On paper it is worth something; in practice there is nothing to sell into.',
     })
   } else if (token.isHoneypot !== true) {
     const ratio = paperUsd > 0 ? realUsd / paperUsd : 0
@@ -364,9 +360,12 @@ export function realizePortfolio(payload: PortfolioPayload, source: Portfolio['s
 }
 
 /** Proceeds for an arbitrary fraction, used by the slider. */
-export function proceedsAt(position: Pick<PositionRealization, 'amount' | 'priceUsd' | 'curve'>, fraction: number): number {
+export function proceedsAt(
+  position: Pick<PositionRealization, 'amount' | 'priceUsd' | 'curve'>,
+  fraction: number,
+): number {
   const pct = clamp(fraction, 0, 1)
   if (pct === 0) return 0
   const exact = position.curve.find((c) => Math.abs(c.pct - pct) < 1e-6)
-  return exact ? exact.usd : position.curve[position.curve.length - 1]?.usd ?? 0
+  return exact ? exact.usd : (position.curve[position.curve.length - 1]?.usd ?? 0)
 }
