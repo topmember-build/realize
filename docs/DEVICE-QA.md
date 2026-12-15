@@ -1,9 +1,6 @@
 # Device QA (30 minutes, once a phone is in hand)
 
-Steps 1 and 5 have run on a Nokia 2.3 (connect completed in Phantom on v1.0.5);
-step 6 and the watcher pass still need a connected wallet with a priceable token.
-This is the shortest path that proves the judge-critical paths and produces the
-screenshots and video clips in the same pass.
+Steps 1–7 and 10 (connect, empty wallet, demo-while-connected, slider, demo-memo signing, About) have run on a Nokia 2.3; the funded watcher pass, airplane-mode reload, notification deep-link tap and rotation/background checks remain. Push registration is closed on the public v1.0.14 Worker, so a triggered plan shows on the token screen via polling instead of a push. This is the shortest path that proves the remaining judge-critical paths and produces captures in the same pass.
 
 ## Before you start
 
@@ -13,7 +10,9 @@ screenshots and video clips in the same pass.
   connect attempt short: Phantom was killed while the association was open and
   Realize timed out with the SDK's "We can't find your Seeker" card.
 - Install **Fake Wallet** from Solana Mobile (or Phantom / Solflare / Backpack).
-  Fake Wallet needs no funds: arming signs a memo and broadcasts nothing. With
+  Fake Wallet needs no funds: a demo-position arm signs a memo message and broadcasts nothing; a live-position arm
+  asks for a memo transaction signature without broadcasting, with a sign-and-send fallback only for wallets that lack
+  sign-only support (a network fee, no token transfer). With
   two wallet apps installed, Android shows an **Open with** chooser — pick the
   wallet and tap **Always** so later attempts skip the chooser.
 - Install the release APK from the latest GitHub Release. Allow installs from
@@ -29,9 +28,9 @@ screenshots and video clips in the same pass.
 | 3   | Tap 100%, then drag to 10% and back                                                                            | Dollars fall as size grows; the "under 2% impact" pill never lies about the size                                                                                                                                                                                                                         | Video clip 0:15–0:35       |
 | 4   | On a phone with **no wallet app**, tap **Connect** once                                                        | If the SDK’s own “We can’t find your Seeker” sheet appears, close it; the card underneath now says “No wallet app on this phone” with both stores and _I installed one — check again_                                                                                                                    | Screenshot `nowallet.png`  |
 | 5   | Install Phantom (or Fake Wallet), open it once, come back, tap **Connect** and approve                         | A wallet opens and asks to approve the connection; address appears and balances replace the demo without a blank frame or the app closing. Phantom may show a red “identity could not be verified” banner — note it and tap **Connect**. With an empty wallet, tap **Explore the demo with this wallet** | Video clip 1:15–1:45       |
-| 6   | Open a token (live, or a demo token reached from step 5) → pick a **25%** target → **Arm exit plan** → approve | Wallet sheet appears, signature returns; screen says signed, not broadcast; no explorer link unless the wallet fell back to sign-and-send. A demo token signs a fee-free memo message and arms no watcher                                                                                                | Video clip                 |
+| 6   | Open a token (live, or a demo token reached from step 5) → pick a **25%** target → **Arm exit plan** → approve | Wallet sheet appears, signature returns; screen says signed, not broadcast; no explorer link unless the wallet fell back to sign-and-send. A demo token signs a fee-free memo message and arms no watcher; a live token arms a server rule and the server does not store or return the memo signature    | Video clip                 |
 | 7   | Kill the app and reopen with the wallet still connected                                                        | Last real numbers appear immediately with “Showing your last update · refreshing…”, then update in place                                                                                                                                                                                                 | Screenshot                 |
-| 8   | Arm a plan already met, wait for the 5-minute cron                                                             | Token screen shows `Triggered at HH:MM` without a manual refresh                                                                                                                                                                                                                                         | Video clip 1:45–2:15       |
+| 8   | Arm a live plan already met, wait for the 5-minute cron                                                        | Token screen polls `/v1/watches` and shows `Triggered at HH:MM` without a manual refresh; push registration returns 403 on the v1.0.14 Worker (`push:false`)                                                                                                                                             | Video clip 1:45–2:15       |
 | 9   | Turn on airplane mode, reopen the app                                                                          | Last real numbers marked “Offline copy · updated …” with Retry; **never** the demo wallet over a connected wallet, never a blank screen                                                                                                                                                                  | Screenshot                 |
 | 10  | Open **About**                                                                                                 | Method, limitations, CoinGecko attribution, version                                                                                                                                                                                                                                                      | Screenshot `signals.png`   |
 | 11  | Rotate, background/foreground, open from a notification deep link                                              | No crash, no lost scroll, no stuck spinner                                                                                                                                                                                                                                                               | Manual note                |
@@ -51,6 +50,10 @@ curl -s -X POST https://realize-proxy.topmemberdidit.workers.dev/v1/watch \
   -H 'content-type: application/json' \
   -d '{"wallet":"<connected wallet>","mint":"<mint>","symbol":"TRLLN","targetRealUsd":0.01,"amount":<amount>}'
 ```
+
+The hardened API returns only the rule id, wallet, mint, symbol, targets and timestamps — never `amount` or a memo
+signature. The endpoint is address-keyed, not wallet-signature authenticated in v1.0.14, so do not test it by writing
+rules for an address you do not control.
 
 ## What counts as a failure (stop and fix before recording)
 

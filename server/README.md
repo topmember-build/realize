@@ -3,7 +3,7 @@
 Small edge service in front of CoinGecko. Two jobs:
 
 1. **Keep the key out of the APK.** The app never sees `CG_KEY`.
-2. **Watch armed exit plans** on a 5-minute cron and send an Expo push when the real exit value crosses the target.
+2. **Watch armed exit plans** on a 5-minute cron using the shared `realizePosition` model. Expo push delivery is opt-in and currently disabled on the public Worker (`PUSH_ENABLED` unset, `push:false`); triggers surface through `lastFiredAt` polling.
 
 ## Setup
 
@@ -34,6 +34,8 @@ Free, open to new accounts, and it supplies the KV store and the 5-minute cron t
    - `CG_KEY` — the CoinGecko Analyst key
    - `SOLANA_RPC_URL` — a Helius/QuickNode endpoint with its key in the URL. The public RPC rejects data-centre IPs, so without it every wallet reads as empty.
 
+   Optional vars/secrets: `ALLOWED_ORIGINS` (comma-separated browser origins; native app needs none), and `PUSH_ENABLED=true` plus `PUSH_SECRET` only when a wallet-authenticated client can send the shared secret. Leave push disabled for the v1.0.14 APK; the public `/v1/push/register` returns 403.
+
    A deploy never touches existing secrets, so they survive every run of the workflow; keeping them out of CI means no workflow on this repo can read them out.
 
 5. Actions → **Deploy API** → **Run workflow**. It prints `LIVE: https://realize-proxy.<subdomain>.workers.dev`, and fails if `/health` reports a missing key or `rpc: public-default`, which is how you know step 4 was skipped.
@@ -60,17 +62,20 @@ Either way, then set `EXPO_PUBLIC_REALIZE_API` to the printed URL in the app's `
 
 ## Routes
 
-| Route                       | Purpose                                        |
-| --------------------------- | ---------------------------------------------- |
-| `GET /health`               | Key + KV presence, for a 5-second sanity check |
-| `GET /v1/portfolio?wallet=` | Balances + CoinGecko snapshots, cached 45s     |
-| `GET /v1/token/:mint`       | One token, for the share path and the watcher  |
-| `POST /v1/watch`            | Arm a plan, optionally with the signed memo    |
-| `GET /v1/watches?wallet=`   | Armed plans for a wallet                       |
-| `POST /v1/push/register`    | Store an Expo push token for a wallet          |
+| Route                       | Purpose                                                                 |
+| --------------------------- | ----------------------------------------------------------------------- |
+| `GET /health`               | Key + KV presence, `push` state, RPC state (never the host/key)         |
+| `GET /v1/portfolio?wallet=` | Balances + CoinGecko snapshots, cached 90 s fresh + 24 h stale fallback |
+| `GET /v1/token/:mint`       | One token, cached 600 s (`tok:v2:`); risk fails closed with stale copy  |
+| `POST /v1/watch`            | Arm a plan; memo signature is accepted but never stored or returned     |
+| `GET /v1/watches?wallet=`   | Armed plans without `amount` or `armedSignature`                        |
+| `POST /v1/push/register`    | 403 unless `PUSH_ENABLED=true` and `x-realize-secret` matches           |
 
 ## Notes
 
-- CoinGecko reserves come back as `reserve_in_usd`; the model assumes a 50/50 value split to derive base reserves. See `src/cg.ts`.
-- Every parser is tolerant. A missing field becomes `undefined`, never a thrown error inside a cron run.
-- Set `PUSH_SECRET` to require an `x-realize-secret` header on push registration.
+- CoinGecko reserves come back as `reserve_in_usd`; the model assumes a 50/50 value split to derive base reserves. Pool activity and `poolAgeDays` (the deepest pool) are aggregated only over the six returned pools. See `src/cg.ts`.
+- Risk lookups retry and throw on failure rather than caching `{}`; the last known-good copy is kept for 24 h and used if a refresh fails. A cold-cache failure makes the token unavailable.
+- Watch rules live in per-rule KV keys (`rule:<id>`); a legacy `watches:v1` list is migrated on first read. Inputs are validated, `/v1/*` responses are `no-store`, upstream errors are generic 502s, and CORS only echoes configured/localhost browser origins.
+- Rate limits are a best-effort per-isolate fixed window (no KV writes per request) because judges may share one NAT address.
+- The watch API is address-keyed, not wallet-signature authenticated in v1.0.14. True wallet-proof auth and push registration need the next APK; the v1.0.14 APK asset was not rebuilt for this proxy hardening.
+- The watcher calls `realizePosition` so honeypots, empty/zero pools and the paper-value cap match the app; a zero target can fire only when realizable value is positive.

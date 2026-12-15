@@ -29,19 +29,22 @@ maintained by one person, so there is no bounty — only credit in the advisory,
 
 ## In scope
 
-| Area        | Examples of what counts                                                                                                                                                                                            |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Signing** | Getting the app to sign something the screen did not describe; a memo that a wallet could be tricked into treating as a transaction; a path that calls `sendTransaction` where the UI says "nothing is broadcast". |
-| **Secrets** | A CoinGecko key, RPC credential or signing key found in the APK, the JS bundle, the dex, a build log, a workflow file or a committed env file.                                                                     |
-| **Proxy**   | Injecting a price, pool or balance into a response; cache poisoning across wallets; using `/v1/watch` or push registration to write for another address; a route that returns a secret.                            |
-| **Model**   | A position priced above what could be sold, a honeypot counted as money, an overflow or precision loss that inflates proceeds, or a claim in the UI the maths does not support.                                    |
-| **Client**  | Injection from remote text into the UI, a stored snapshot shown as live, a demo-number leak into a connected wallet's screen.                                                                                      |
+| Area        | Examples of what counts                                                                                                                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Signing** | Getting the app to sign something the screen did not describe; a memo that a wallet could be tricked into treating as a transaction; a path that calls `sendTransaction` where the UI says "nothing is broadcast".                         |
+| **Secrets** | A CoinGecko key, RPC credential or signing key found in the APK, the JS bundle, the dex, a build log, a workflow file or a committed env file.                                                                                             |
+| **Proxy**   | Injecting a price, pool or balance into a response; cache poisoning across wallets; corrupting another wallet's rules beyond the documented address-keyed watch API limit; a route that returns a secret, memo signature or position size. |
+| **Model**   | A position priced above what could be sold, a honeypot counted as money, an overflow or precision loss that inflates proceeds, or a claim in the UI the maths does not support.                                                            |
+| **Client**  | Injection from remote text into the UI, a stored snapshot shown as live, a demo-number leak into a connected wallet's screen.                                                                                                              |
 
 ## Out of scope
 
 - Missing hardening headers, rate limits or spam protection with no demonstrated impact.
 - The 50/50 pool assumption, the top-14 position cap or estimate-versus-quote — these are documented
   limits in the [README](README.md#limitations), not vulnerabilities.
+- The known v1.0.14 watch-API limitations: `/v1/watch` and `/v1/watches` are address-keyed rather than
+  wallet-signature authenticated, and push registration is intentionally closed on the public Worker.
+  Responses omit the memo signature and position size; true wallet-proof auth needs a new APK.
 - Reports against a non-release build, or a fork you modified.
 - Social engineering, physical access to an unlocked device, or a rooted device with a malicious wallet app.
 - Automated scanner output with no demonstrated consequence.

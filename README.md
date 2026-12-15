@@ -51,6 +51,7 @@ For deep markets the two numbers converge. For the long tail they do not. That g
 - [CoinGecko API usage](#coingecko-api-usage)
 - [Solana Mobile usage](#solana-mobile-usage)
 - [Limitations](#limitations)
+- [What's next for Realize](#whats-next-for-realize)
 - [Repository layout](#repository-layout)
 - [License](#license)
 
@@ -70,20 +71,20 @@ Realize answers one question:
 
 ## What it does
 
-|                                   |                                                                                                                                                                                                                                             |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Two numbers, one screen**       | Paper value next to realizable value, with the gap stated in plain language instead of hidden in a tooltip.                                                                                                                                 |
-| **The liquidity slider**          | Drag from 10% to 100% of a position and watch the dollars evaporate. The argument is a thumb gesture, not a chart.                                                                                                                          |
-| **Plain-language risk**           | No indexed exit, you are larger than the pool, more than a day of volume, top ten wallets hold 88%, mint authority still live, freeze authority still live. Each line says what it means for a sale.                                        |
-| **An exit plan with your target** | Pick the share of paper value that would make selling worth it — 25%, 50%, 75% — and arm it. Arming signs a memo through Seeker Connect / MWA: signed, never broadcast, nothing spent. The proxy re-prices the position every five minutes. |
-| **A second opinion**              | Ask a live Jupiter route what it would pay for the same sell, and see whether the pool-based estimate was optimistic.                                                                                                                       |
-| **A demo wallet that behaves**    | A judge with an empty wallet sees the full product in five seconds, labelled `DEMO` on every screen. Connect your own and the same two numbers appear for the tokens you hold.                                                              |
+|                                   |                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Two numbers, one screen**       | Paper value next to realizable value, with the gap stated in plain language instead of hidden in a tooltip.                                                                                                                                                                                                                                       |
+| **The liquidity slider**          | Drag from 10% to 100% of a position and watch the dollars evaporate. The argument is a thumb gesture, not a chart.                                                                                                                                                                                                                                |
+| **Plain-language risk**           | No indexed exit, you are larger than the pool, more than a day of volume, top ten wallets hold 88%, mint authority still live, freeze authority still live. Each line says what it means for a sale.                                                                                                                                              |
+| **An exit plan with your target** | Pick the share of paper value that would make selling worth it — 25%, 50%, 75% — and arm it. Arming asks Seeker Connect / MWA to sign a memo. Demo positions use a fee-free message signature; live positions sign a memo transaction without broadcasting. The signature is not stored, and the proxy re-prices the position every five minutes. |
+| **A second opinion**              | Ask a live Jupiter route what it would pay for the same sell, and see whether the pool-based estimate was optimistic.                                                                                                                                                                                                                             |
+| **A demo wallet that behaves**    | A judge with an empty wallet sees the full product in five seconds, labelled `DEMO` on every screen. Connect your own and the same two numbers appear for the tokens you hold.                                                                                                                                                                    |
 
 ## Demo
 
-▶ **[Watch the 2:25 demo on YouTube](https://youtube.com/shorts/QE2_kVcf11U)** — vertical, narrated, with sound.
+▶ **[Watch the 2:25 cut on YouTube](https://youtube.com/shorts/QE2_kVcf11U)** — vertical, narrated, with sound. YouTube displays the duration as 2:26.
 
-A 2:25 cut, recorded on the Nokia 2.3 from the release APK: the demo wallet's two numbers, the same
+The 2:25.2 master (30 fps, 1080×1920) was recorded on the Nokia 2.3 from the release APK: the demo wallet's two numbers, the same
 wallet with nothing priceable, the demo portfolio, a position's exit detail pool by pool, the target,
 Phantom signing the memo, and the armed plan. Ten design cards carry the argument between the shots.
 
@@ -127,8 +128,9 @@ npm run check:live -- 51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j
 ```
 
 That runs token lookup, balances, pools and the exit model against live CoinGecko and Solana RPC — the same code path
-the app uses, no mocks. The wallet above reports **\$88,707,814 on paper, \$6,497,098 realizable (−92.7%)**: its 9.3T
-BONK is \$17.75M on paper and **\$136k** if sold into the deepest BONK pools CoinGecko indexes.
+the app uses, no mocks. Snapshot taken 2026-12-15T13:05:23Z: the wallet above reports **\$87,353,929.46 on paper,
+\$6,256,820.40 realizable (−92.84%)**: its 9.35T BONK is \$16.95M on paper and **\$131k** if sold into the deepest six
+BONK pools CoinGecko indexes. Live prices move, so reproduce the snapshot rather than comparing exact dollars later.
 
 ## Architecture
 
@@ -138,10 +140,10 @@ BONK is \$17.75M on paper and **\$136k** if sold into the deepest BONK pools Coi
 │                              │        │                                    │
 │  portfolio → token → plan    │  HTTPS │  /v1/portfolio   balances + prices │
 │  lib/realize/model.ts  ──────┼───────▶│  /v1/token/:mint pools + info      │
-│  ── the same model ──        │        │  /v1/watch       arm, cron, push   │
-│                              │        │  /health         readiness         │
+│  ── the same model ──        │        │  /v1/watch       arm, cron, poll    │
+│                              │        │  /v1/watches     public, sanitised   │
 │  Seeker Connect / MWA        │        │                                    │
-│  signMessages → pooled memo  │        │  KV: response cache, plans         │
+│  signMessages / signTx memo  │        │  KV: caches, per-rule plans         │
 └──────────────────────────────┘        │  secrets: CG_KEY, SOLANA_RPC_URL   │
                                         └────────────┬───────────────────────┘
                                                      │
@@ -149,16 +151,17 @@ BONK is \$17.75M on paper and **\$136k** if sold into the deepest BONK pools Coi
 ```
 
 The app never holds a credential and never talks to CoinGecko directly. The model is one TypeScript module imported by
-both sides, so a number computed in the app and a number computed by the watcher cannot disagree.
+both sides, so the app and the watcher run the same function over the same snapshot shape. The watcher uses the rule as
+stored by the Worker (with position size kept server-side); it is still an estimate, not an independent price feed.
 
-| Path                | What lives there                                                          |
-| ------------------- | ------------------------------------------------------------------------- |
-| `app/`              | Expo Router screens: portfolio, token detail, about                       |
-| `features/realize/` | Hero, slider, signals, arming flow                                        |
-| `lib/realize/`      | The model, formatting, demo wallet, API client — shared with the server   |
-| `server/`           | Hono proxy + watcher on Cloudflare Workers, with its own tests            |
-| `scripts/`          | Android SDK bootstrap, APK verifier, Fake Wallet installer, demo pipeline |
-| `docs/`             | Demo script, device QA, submission notes, architecture                    |
+| Path                | What lives there                                                                |
+| ------------------- | ------------------------------------------------------------------------------- |
+| `app/`              | Expo Router screens: portfolio, token detail, about                             |
+| `features/realize/` | Hero, slider, signals, arming flow                                              |
+| `lib/realize/`      | The model, formatting, demo wallet, API client — shared with the server         |
+| `server/`           | Hono proxy + watcher on Cloudflare Workers, with its own tests                  |
+| `scripts/`          | Android SDK bootstrap, APK verifier, Fake Wallet installer, demo pipeline       |
+| `docs/`             | Demo script, captions, YouTube notes, device QA, submission notes, architecture |
 
 ## Run it
 
@@ -210,21 +213,24 @@ Current release: [1.0.14](https://github.com/topmember-build/realize/releases/la
 
 ## Tests and CI
 
-`npm test` runs **116 tests** across the app and the proxy: both screens mount and render, the demo numbers print, a
+`npm test` runs **130 tests** across 23 suites in the app and the proxy: both screens mount and render, the demo numbers print, a
 live empty wallet shows _nothing we can price_ rather than an error, a failed read under a connected address shows the
 retry card instead of demo numbers, choosing a target changes the armed threshold, arming a live position calls
 `signTransaction` once and never `sendTransactions`, arming a demo position calls `signMessages` and arms no watcher, a
-refused connect becomes a typed message, and `/health` never repeats the RPC key or host.
+refused connect becomes a typed message, `/health` never repeats the RPC key or host, the watcher reuses
+`realizePosition` (honeypots never fire), watch responses never contain the memo signature or position size, legacy
+rules migrate per key, malformed inputs are rejected and upstream errors stay generic.
 
 ```bash
 npm run ci        # typecheck → lint → format → tests → prebuild
 ```
 
-| Workflow        | Trigger     | Gate                                                                                     |
-| --------------- | ----------- | ---------------------------------------------------------------------------------------- |
-| **Android APK** | `v*` tag    | typecheck, tests, prebuild, sign, ABI check, bundle scan for credentials, release upload |
-| **Verify APK**  | manual / PR | installs the artifact, asserts package, versionCode, ABIs and signer SHA-256             |
-| **Deploy API**  | manual      | deploys the Worker and asserts `/health`                                                 |
+| Workflow        | Trigger           | Gate                                                                                   |
+| --------------- | ----------------- | -------------------------------------------------------------------------------------- |
+| **CI**          | push main / PR    | typecheck, lint, format check and all 130 tests; never builds or publishes an APK      |
+| **Android APK** | `v*` tag          | typecheck, lint, format, tests, prebuild, sign, ABI check, bundle scan, release upload |
+| **Verify APK**  | manual / PR       | installs the artifact, asserts package, versionCode, ABIs and signer SHA-256           |
+| **Deploy API**  | manual / `v*` tag | deploys the Worker and asserts `/health`; not triggered by pushes to `main`            |
 
 Three production-only defects were found by testing on the phone rather than in CI, and each one is written up in
 [`docs/SUBMISSION.md`](docs/SUBMISSION.md) with the build that fixed it.
@@ -238,8 +244,12 @@ Three production-only defects were found by testing on the phone rather than in 
   runs the same check before uploading; the Verify APK workflow runs it again on the artifact itself.
 - **Signing is stable.** One project key, stored outside this repository. The workflow asserts the APK's signer SHA-256
   against `REALIZE_CERT_SHA256` and fails rather than shipping a build that cannot install over the previous one.
-- **Arming moves nothing.** A plan is a memo message signed with `signMessages`, never a transaction: no fee, no
-  funds, no broadcast, and an empty wallet can still prove intent.
+- **Arming moves no tokens.** A demo position signs a fee-free memo message with `signMessages`; a live position asks
+  the wallet to sign a memo transaction without broadcasting. A wallet that lacks sign-only support falls back to
+  sending that memo-only transaction, which pays the network fee and is labelled in the app. No plan transfers tokens.
+- **The server stores rules, not signatures.** `POST /v1/watch` accepts the memo signature for the v1.0.14 client but
+  never stores or returns it, and the position size stays server-side. The public watch API is address-keyed, not
+  authenticated with a wallet signature in v1.0.14; see [Limitations](#limitations).
 
 Found something? [`SECURITY.md`](SECURITY.md) says what is in scope, what is not, and how to report it privately.
 
@@ -274,12 +284,15 @@ under a minute.
 - Scaffolded from the official template:
   `npx solana-mobile@latest create realize --template gh:solana-mobile/templates/mobile/expo-kit-minimal`.
 - Connect and sign through `@solana-mobile/seeker-connect-react-native` (Mobile Wallet Adapter compatible), so Seeker,
-  Phantom and Solflare all work. Arming a plan asks the wallet to sign a memo message and never submits it.
+  Phantom and Solflare all work. Arming a demo plan asks the wallet for a fee-free `signMessages` memo signature; a live
+  plan asks it to sign a memo transaction without broadcasting (with a sign-and-send fallback for wallets that lack
+  sign-only support). The proxy accepts the signature for compatibility but does not store or return it.
 - Balances read over JSON-RPC from both the **SPL Token** and **Token-2022** programs, which is how the long tail shows
   up at all.
 - Mint and freeze authority plus decimals come from `getMultipleAccounts` with `jsonParsed`.
-- Plans are re-priced server-side on a five-minute cron. Delivery is Expo push when a Firebase config is present;
-  without one the plan is saved locally and the token screen shows when it last fired.
+- Plans are re-priced server-side on a five-minute cron using the same `realizePosition` model as the app. The public
+  Worker has push registration disabled in v1.0.14, so a triggered plan is surfaced by the token screen polling
+  `/v1/watches` and showing `Triggered at HH:MM`; Expo push delivery is opt-in for a future wallet-authenticated build.
 
 <p align="center">
   <img src="docs/screenshots/phantom-sign.png" width="230" alt="Phantom's sign message sheet showing the realize memo" />
@@ -300,6 +313,57 @@ Stated because they are real, not as a disclaimer.
   re-arm if the position changes materially.
 - The app keeps the last live snapshot on the phone. A failed refresh shows those real numbers with their age instead
   of silently switching a connected wallet to demo data.
+- **Watch API authentication:** `/v1/watch` and `/v1/watches` are keyed by wallet address, not by a wallet signature,
+  in v1.0.14. The hardened Worker discards the memo signature, strips it and the position size from responses, validates
+  inputs, adds best-effort per-isolate rate limits and sends `no-store`; anyone who knows a wallet address can still add
+  or read that address's plans. True wallet-signature auth needs a new APK, which is why the proxy was hardened without
+  rebuilding the v1.0.14 APK asset.
+- **No pushes on the public Worker:** push registration is closed (`PUSH_ENABLED` is unset) because v1.0.14 cannot send
+  a shared secret or a wallet-bound proof. The cron still evaluates rules and stamps `lastFiredAt`; the token screen
+  polls it. Expo push delivery remains opt-in for the next authenticated build.
+- **Risk data can fail closed:** risk fields are cached with a 24 h last-known-good fallback; on a cold cache a
+  CoinGecko info failure makes the token unavailable rather than assuming it is safe.
+- **Live fallback can cost a fee:** live positions on wallets without sign-only memo support fall back to
+  `sendTransactions`; that memo-only transaction is broadcast and pays the network fee (no token transfer), and the app
+  labels it with an explorer link. Demo positions always use fee-free `signMessages`.
+
+## What's next for Realize
+
+The strict reverse-engineering audit split its findings into what the live Worker could fix without touching the
+installed APK and what needs a new signed build or a funded device pass.
+
+**Fixed in the live Worker on 2026-12-15 — done, with the v1.0.14 APK asset unchanged:**
+
+- the watcher runs the shared `realizePosition` model, so honeypots never fire, a zero target fires only on a positive
+  exit, and paper-value caps match the app;
+- `/v1/watch` and `/v1/watches` validate inputs, cap request bodies, return generic upstream errors, send `no-store`,
+  allow only configured browser origins and strip the memo signature and position size — the server never stores
+  `armedSignature`, and rules moved to per-rule KV keys with a `watches:v1` migration;
+- push registration returns 403 (`PUSH_ENABLED` unset) while the cron still stamps `lastFiredAt` for the app's poll;
+- CoinGecko risk retries and fails closed with a 24 h last-known-good fallback, and poisonable `tok:` cache entries are
+  bypassed via `tok:v2:`;
+- pool volume, buy/sell counts and age come from the top six returned pools, with age measured from the deepest pool;
+- CI now runs typecheck, lint, format check and 130 tests across 23 suites on pushes to `main` and pull requests.
+
+**Next APK — needs a new signed build; cannot be fixed server-side while keeping v1.0.14:**
+
+1. **Wallet-signature auth for alerts.** Require the wallet to sign the rule payload and scope `/v1/watches` reads to
+   that signed session; then stop accepting the client-supplied memo signature from the compatibility path. Until that
+   build, the API remains address-keyed as described in [Limitations](#limitations).
+2. **Wallet-bound push registration.** Register Expo tokens with a wallet-signed proof plus rotation and revocation,
+   then set `PUSH_ENABLED=true` and `PUSH_SECRET`, re-open `/v1/push/register`, and test notification delivery and the
+   `realize://token/<mint>` deep link on the phone.
+3. **Gate or remove the sign-and-send fallback.** Live plans should use sign-only memo signing on supported wallets;
+   any sign-and-send fallback must be an explicit consent step (it broadcasts a memo-only transaction and pays a
+   network fee) or be removed.
+4. **Plan management and alert history.** Add cancel, delete and edit for armed rules and a clear fired-history screen;
+   today a rule can only be created and listed, with a fixed dollar threshold.
+
+**Next device pass — no new build required, but needs a funded live position and the Nokia 2.3:**
+
+5. **Finish hardware proof of the watcher.** Arm a funded live position, wait through a five-minute cron tick, confirm
+   `Triggered at HH:MM` appears without a manual refresh, then check push delivery once the next APK re-enables it; also
+   run the airplane-mode reload check.
 
 ## Repository layout
 
@@ -309,8 +373,8 @@ features/realize/     hero, liquidity slider, risk signals, arming flow
 lib/realize/          model, formatting, demo wallet, API client   ← shared with the server
 server/               Hono proxy + exit watcher for Cloudflare Workers, with tests
 scripts/              SDK bootstrap, Fake Wallet installer, APK verifier, demo pipeline
-docs/                 demo script, device QA, submission notes
-.github/workflows/    Android APK, Verify APK, Deploy API
+docs/                 demo script, captions, device QA, submission notes, YouTube notes
+.github/workflows/    CI, Android APK, Verify APK, Deploy API
 ```
 
 ## License

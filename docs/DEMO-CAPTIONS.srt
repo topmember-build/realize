@@ -1,0 +1,235 @@
+1
+00:00:00,160 --> 00:00:02,750
+Your wallet says eighteen thousand
+five hundred dollars.
+
+2
+00:00:03,760 --> 00:00:05,160
+Sell the whole position today
+
+3
+00:00:05,200 --> 00:00:08,620
+and it realises six thousand
+and sixty-five.
+
+4
+00:00:08,640 --> 00:00:12,150
+Two numbers: what it claims,
+and what a sale pays.
+
+5
+00:00:13,920 --> 00:00:15,750
+A price is not an exit.
+
+6
+00:00:15,840 --> 00:00:17,950
+The quote you see
+is the last trade;
+
+7
+00:00:18,000 --> 00:00:19,400
+Your sell is the next one,
+
+8
+00:00:19,440 --> 00:00:22,150
+and it walks the price down
+pool by pool.
+
+9
+00:00:23,680 --> 00:00:26,750
+Seven positions, and two
+cannot be sold.
+
+10
+00:00:27,840 --> 00:00:29,800
+So Realize prices
+the sale,
+
+11
+00:00:29,840 --> 00:00:32,820
+not the price: every pool
+CoinGecko indexes,
+
+12
+00:00:32,960 --> 00:00:35,200
+deepest first, each fee taken,
+
+13
+00:00:35,280 --> 00:00:38,400
+capped at 99.9% of the
+deepest reserve.
+
+14
+00:00:39,040 --> 00:00:41,500
+Paper value, realizable value,
+
+15
+00:00:41,520 --> 00:00:43,250
+and the method underneath.
+
+16
+00:00:43,440 --> 00:00:45,120
+Sold in full into three pools
+
+17
+00:00:45,200 --> 00:00:48,050
+it returns one thousand
+eight hundred and forty-five.
+
+18
+00:00:48,160 --> 00:00:51,850
+The four dollars and sixty-six cents
+it costs is the honest number.
+
+19
+00:00:52,480 --> 00:00:54,950
+The payout split, the pools
+it drew on,
+
+20
+00:00:55,040 --> 00:00:57,150
+and the target you would
+still sell at.
+
+21
+00:00:57,680 --> 00:00:59,150
+And what this is not:
+
+22
+00:00:59,200 --> 00:01:01,150
+not a quote, not a route,
+
+23
+00:01:01,200 --> 00:01:03,550
+not a guarantee,
+and not a trigger.
+
+24
+00:01:03,600 --> 00:01:05,600
+The plan is armed and re-priced;
+
+25
+00:01:05,680 --> 00:01:07,550
+it has never fired on hardware.
+
+26
+00:01:08,320 --> 00:01:10,250
+This belongs on the phone.
+
+27
+00:01:10,320 --> 00:01:14,100
+Seeker Connect hands the app
+a session, never a seed phrase,
+
+28
+00:01:14,160 --> 00:01:15,950
+and the wallet keeps the keys.
+
+29
+00:01:16,480 --> 00:01:20,400
+The CoinGecko and RPC keys
+live in a Cloudflare Worker,
+
+30
+00:01:20,480 --> 00:01:22,200
+never in the APK.
+
+31
+00:01:22,320 --> 00:01:25,350
+CI scans the bundle
+before it signs.
+
+32
+00:01:25,680 --> 00:01:28,380
+One consent sheet,
+naming the proxy.
+
+33
+00:01:28,640 --> 00:01:30,450
+The keys stay in the wallet.
+
+34
+00:01:30,880 --> 00:01:33,550
+The labelled demo takes over.
+
+35
+00:01:33,680 --> 00:01:36,220
+A real wallet with
+nothing priceable.
+
+36
+00:01:36,320 --> 00:01:38,200
+It says so.
+
+37
+00:01:38,400 --> 00:01:40,720
+Phantom signs a memo
+naming the target,
+
+38
+00:01:40,800 --> 00:01:43,550
+and broadcasts nothing.
+
+39
+00:01:43,760 --> 00:01:46,880
+Signed, armed, and re-priced
+every five minutes,
+
+40
+00:01:46,960 --> 00:01:49,750
+with the signature
+kept on the plan.
+
+41
+00:01:50,240 --> 00:01:52,800
+The plan sits on
+the home screen.
+
+42
+00:01:53,520 --> 00:01:55,850
+The number is not the money.
+
+43
+00:01:56,640 --> 00:01:58,850
+Every five minutes the proxy re-prices
+
+44
+00:01:58,880 --> 00:02:01,100
+and compares the result with your target.
+
+45
+00:02:01,200 --> 00:02:03,450
+It is a heads-up, not a trade:
+
+46
+00:02:03,520 --> 00:02:06,100
+nothing here can sign for you.
+
+47
+00:02:06,400 --> 00:02:10,280
+Install the APK from Releases
+on any Android phone.
+
+48
+00:02:10,400 --> 00:02:13,850
+Android 7 and up,
+32-bit and 64-bit,
+
+49
+00:02:14,000 --> 00:02:15,500
+signed by CI.
+
+50
+00:02:16,080 --> 00:02:19,500
+Realize. What your bags
+are actually worth.
+
+51
+00:02:19,600 --> 00:02:22,500
+Native Android, price data
+by CoinGecko,
+
+52
+00:02:22,560 --> 00:02:25,150
+and the repo and the APK
+are in the description.
