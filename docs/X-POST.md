@@ -1,5 +1,7 @@
 # X post
 
+Published by [@0x_valid](https://x.com/0x_valid): https://x.com/0x_valid/status/2132833731635269763
+
 Primary long-form post (for the blue-check account). The short version follows it.
 
 ```text

@@ -83,6 +83,7 @@ Realize answers one question:
 ## Demo
 
 ▶ **[Watch the 2:25 cut on YouTube](https://youtube.com/shorts/QE2_kVcf11U)** — vertical, narrated, with sound. YouTube displays the duration as 2:26.
+**Launch post on X:** [@0x_valid — Realize](https://x.com/0x_valid/status/2132833731635269763).
 
 The 2:25.2 master (30 fps, 1080×1920) was recorded on the Nokia 2.3 from the release APK: the demo wallet's two numbers, the same
 wallet with nothing priceable, the demo portfolio, a position's exit detail pool by pool, the target,

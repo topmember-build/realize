@@ -1,7 +1,7 @@
-# Hackathon submission form — ready to paste
+# Hackathon submission form — submitted answers
 
-Track: **Long Tail: Seeker Mobile Apps with CoinGecko Data**. Submit to every track separately.
-Do not submit until the two placeholders (`[your X handle]` and `[paste tweet URL]`) are replaced.
+Track: **Long Tail: Seeker Mobile Apps with CoinGecko Data**. Submitted. Builder: [@0x_valid](https://x.com/0x_valid).
+Published launch post: https://x.com/0x_valid/status/2132833731635269763
 
 ## Link to Your Submission
 
@@ -11,8 +11,9 @@ https://github.com/topmember-build/realize
 
 ## Tweet Link
 
-Paste the URL of the published X post about Realize (format `https://x.com/<handle>/status/<id>`). If the post is not
-live yet, publish it first — `docs/X-POST.md` has the copy. Do not put a scheduled or draft URL here.
+```text
+https://x.com/0x_valid/status/2132833731635269763
+```
 
 ## Public GitHub repository
 
@@ -60,10 +61,8 @@ The app reads SPL Token and Token-2022 balances via Solana JSON-RPC (getTokenAcc
 ## Team members' X handles
 
 ```text
-@[your X handle] — solo builder
+@0x_valid — solo builder
 ```
-
-Replace `[your X handle]` with your exact handle (including the `@`).
 
 ## Any feedback on building with CoinGecko API?
 
